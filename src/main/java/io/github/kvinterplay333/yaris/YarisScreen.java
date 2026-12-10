@@ -45,5 +45,10 @@ public final class YarisScreen extends Screen {
         button("Models: "+s.modelCount,10,()->s.modelCount=s.modelCount>=64?4:s.modelCount+4);
         button("Advanced model settings",11,()->page=2);
     }
+    @Override public boolean isPauseScreen(){return false;}
+    @Override public void render(net.minecraft.client.gui.GuiGraphics graphics,int mouseX,int mouseY,float partialTick){
+        super.render(graphics,mouseX,mouseY,partialTick);
+        if(!status.isEmpty())graphics.drawCenteredString(font,status,width/2,height-10,0xFFFF7777);
+    }
     @Override public void onClose() { if(minecraft!=null)minecraft.setScreen(parent); }
 }
