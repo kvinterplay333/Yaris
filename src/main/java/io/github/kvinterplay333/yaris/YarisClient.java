@@ -9,6 +9,9 @@ public final class YarisClient implements ClientModInitializer {
     public static final AudioEngine AUDIO=new AudioEngine();
     public static YarisSettings settings=new YarisSettings();
     public static ObjMesh mesh;
+    private static boolean inWorld;
+    private static boolean paused;
+    private static boolean pending;
     @Override public void onInitializeClient() {
         try {
             Files.createDirectories(ROOT.resolve("Sounds"));
@@ -16,8 +19,15 @@ public final class YarisClient implements ClientModInitializer {
             System.out.println("[Yaris] Config directory: "+ROOT.toAbsolutePath());
             settings=YarisSettings.load(ROOT.resolve("config.json"));
             if(!settings.model.isBlank()) loadModel(settings.model);
-            if(settings.enabled) playSelected();
+
         } catch(Exception e) { e.printStackTrace(); }
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(client->{
+            if(client.level==null){if(inWorld)AUDIO.close();inWorld=false;pending=false;return;}
+            boolean pause=client.screen instanceof net.minecraft.client.gui.screens.PauseScreen || client.isPaused();
+            if(!inWorld){inWorld=true;pending=settings.enabled;paused=pause;AUDIO.pause(pause);}
+            if(paused!=pause){paused=pause;AUDIO.pause(pause);}
+            if(pending&&!pause){pending=false;try{playSelected();}catch(IOException e){e.printStackTrace();}}
+        });
         WorldModels.register();
         Runtime.getRuntime().addShutdownHook(new Thread(AUDIO::close));
     }
@@ -30,11 +40,12 @@ public final class YarisClient implements ClientModInitializer {
         settings.model=name;
     }
     public static void playSelected() throws IOException {
+        if(!inWorld||paused){pending=true;return;}
         if(!settings.song.isBlank()) AUDIO.play(LocalAssets.resolve(ROOT.resolve("Sounds"),settings.song),settings.loop,settings.volume);
     }
     public static void toggle() throws IOException {
         settings.enabled=!settings.enabled;
-        if(settings.enabled) playSelected(); else AUDIO.close();
+        if(settings.enabled) playSelected(); else {pending=false;AUDIO.close();}
         save();
     }
 }
