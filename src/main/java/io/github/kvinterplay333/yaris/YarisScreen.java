@@ -19,7 +19,7 @@ public final class YarisScreen extends Screen {
     @Override protected void init() {
         var s=YarisClient.settings;
         button("Yaris: "+s.enabled,0,()->run(YarisClient::toggle));
-        button("WAV: "+s.song,1,()->run(()->{s.song=next(YarisClient.songs(),s.song);if(s.enabled)YarisClient.playSelected();}));
+        button("Music: "+s.song,1,()->run(()->{s.song=next(YarisClient.songs(),s.song);if(s.enabled)YarisClient.playSelected();}));
         button("OBJ: "+s.model,2,()->run(()->{String n=next(YarisClient.models(),s.model);if(!n.isEmpty())YarisClient.loadModel(n);}));
         button("Camera: "+s.targets.contains("camera"),3,()->{if(!s.targets.remove("camera"))s.targets.add("camera");});
         button("Shake: "+s.shake,4,()->s.shake=!s.shake);
