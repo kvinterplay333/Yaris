@@ -4,7 +4,7 @@ import java.io.*;
 import java.util.*;
 public record ObjMesh(List<Vertex> vertices, List<Triangle> triangles) {
     public record Vertex(float x,float y,float z) {}
-    public record Triangle(int a,int b,int c) {}
+    public record Triangle(int a,int b,int c,int color) { public Triangle(int a,int b,int c){this(a,b,c,-1);} }
     public static ObjMesh load(Path file) throws IOException {
         if(Files.size(file)>8_000_000) throw new IOException("OBJ exceeds 8 MB");
         var vertices=new ArrayList<Vertex>();
