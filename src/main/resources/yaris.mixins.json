@@ -6,7 +6,8 @@
     "CameraMixin",
     "KeyboardMixin",
     "LivingEntityRendererMixin",
-    "ItemInHandRendererMixin"
+    "ItemInHandRendererMixin",
+    "ItemEntityRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1
