@@ -12,13 +12,16 @@ public final class WorldModels {
             pose.pushPose();
             try {
                 pose.translate(mc.player.getX()-camera.x,mc.player.getY()-camera.y,mc.player.getZ()-camera.z);
-                var consumer=context.consumers().getBuffer(RenderTypes.debugQuads());
+                var s=YarisClient.settings;
+                var consumer=context.consumers().getBuffer(s.wireframe?RenderTypes.lines():RenderTypes.debugQuads());
                 ModelScene.render((ax,ay,az,bx,by,bz,cx,cy,cz,nx,ny,nz)->{
-                    int shade=(int)(150+85*Math.abs(ny));
-                    consumer.addVertex(pose.last(),ax,ay,az).setColor(shade,90,255,255);
-                    consumer.addVertex(pose.last(),bx,by,bz).setColor(shade,90,255,255);
-                    consumer.addVertex(pose.last(),cx,cy,cz).setColor(shade,90,255,255);
-                    consumer.addVertex(pose.last(),cx,cy,cz).setColor(shade,90,255,255);
+                    if(s.wireframe){edge(consumer,pose.last(),ax,ay,az,bx,by,bz);edge(consumer,pose.last(),bx,by,bz,cx,cy,cz);edge(consumer,pose.last(),cx,cy,cz,ax,ay,az);return;}
+                    float shade=.6f+.4f*Math.abs(ny);
+                    int r=(int)(((s.modelColor>>16)&255)*shade),g=(int)(((s.modelColor>>8)&255)*shade),b=(int)((s.modelColor&255)*shade);
+                    consumer.addVertex(pose.last(),ax,ay,az).setColor(r,g,b,255);
+                    consumer.addVertex(pose.last(),bx,by,bz).setColor(r,g,b,255);
+                    consumer.addVertex(pose.last(),cx,cy,cz).setColor(r,g,b,255);
+                    consumer.addVertex(pose.last(),cx,cy,cz).setColor(r,g,b,255);
                 });
             } finally { pose.popPose(); }
         });
