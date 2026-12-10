@@ -6,6 +6,7 @@ import java.util.*;
 public final class YarisScreen extends Screen {
     private final Screen parent;
     private String status="";
+    private int page=0;
     public YarisScreen(Screen parent) { super(Component.literal("Yaris")); this.parent=parent; }
     private void button(String label,int row,Runnable action) {
         addRenderableWidget(Button.builder(Component.literal(label),b->{
@@ -18,10 +19,23 @@ public final class YarisScreen extends Screen {
     private String next(List<String> list,String current) { return list.isEmpty()?"":list.get((list.indexOf(current)+1)%list.size()); }
     @Override protected void init() {
         var s=YarisClient.settings;
+        if(page==1){
+            String[] targets={"world","blocks","mobs","players","items","camera","hand","hud"};
+            for(int i=0;i<targets.length;i++){String t=targets[i];button(t+": "+s.targets.contains(t),i,()->{if(!s.targets.remove(t))s.targets.add(t);});}
+            button("Back",10,()->page=0);return;
+        }
+        if(page==2){
+            button("Scale: "+s.modelScale,0,()->s.modelScale=s.modelScale>=3?.25f:s.modelScale+.25f);
+            button("Radius: "+s.radius,1,()->s.radius=s.radius>=20?1:s.radius+1);
+            button("Speed: "+s.speed,2,()->s.speed=s.speed>=3?.25f:s.speed+.25f);
+            button("Lifetime: "+s.lifetime,3,()->s.lifetime=s.lifetime>=10?1:s.lifetime+1);
+            button("Sensitivity: "+Math.round(s.sensitivity*100)+"%",4,()->s.sensitivity=s.sensitivity>=.99f?.1f:Math.min(1,s.sensitivity+.1f));
+            button("Back",10,()->page=0);return;
+        }
         button("Yaris: "+s.enabled,0,()->run(YarisClient::toggle));
         button("Music: "+s.song,1,()->run(()->{s.song=next(YarisClient.songs(),s.song);if(s.enabled)YarisClient.playSelected();}));
-        button("OBJ: "+s.model,2,()->run(()->{String n=next(YarisClient.models(),s.model);if(!n.isEmpty())YarisClient.loadModel(n);}));
-        button("Camera: "+s.targets.contains("camera"),3,()->{if(!s.targets.remove("camera"))s.targets.add("camera");});
+        button("Model: "+s.model,2,()->run(()->{String n=next(YarisClient.models(),s.model);if(!n.isEmpty())YarisClient.loadModel(n);}));
+        button("Effect targets",3,()->page=1);
         button("Shake: "+s.shake,4,()->s.shake=!s.shake);
         button("Intensity: "+Math.round(s.intensity*100)+"%",5,()->s.intensity=s.intensity>=.99f?.1f:Math.min(1,s.intensity+.1f));
         button("Loop: "+s.loop,6,()->{s.loop=!s.loop;if(s.enabled)run(YarisClient::playSelected);});
@@ -29,7 +43,7 @@ public final class YarisScreen extends Screen {
         button("Squash: "+s.squash,8,()->s.squash=!s.squash);
         button("Model mode: "+s.modelMode,9,()->s.modelMode=s.modelMode.equals("floating")?"orbit":s.modelMode.equals("orbit")?"particles":"floating");
         button("Models: "+s.modelCount,10,()->s.modelCount=s.modelCount>=64?4:s.modelCount+4);
-        button(status.isEmpty()?"Done":status,11,this::onClose);
+        button("Advanced model settings",11,()->page=2);
     }
     @Override public void onClose() { if(minecraft!=null)minecraft.setScreen(parent); }
 }
