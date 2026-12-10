@@ -7,6 +7,7 @@ import java.util.*;
 public final class GlbMesh {
     public static ObjMesh load(Path path) throws IOException {
         if(Files.size(path)>32*1024*1024)throw new IOException("GLB too large");
+        if(path.toString().toLowerCase(Locale.ROOT).endsWith(".gltf")) return loadGltf(path);
         ByteBuffer b=ByteBuffer.wrap(Files.readAllBytes(path)).order(ByteOrder.LITTLE_ENDIAN);
         if(b.getInt()!=0x46546c67||b.getInt()!=2||b.getInt()!=b.capacity())throw new IOException("Invalid GLB");
         int n=b.getInt();
@@ -16,6 +17,25 @@ public final class GlbMesh {
         int len=b.getInt();
         if(b.getInt()!=0x004e4942||len<0||len>b.remaining())throw new IOException("Missing binary chunk");
         ByteBuffer data=b.slice().order(ByteOrder.LITTLE_ENDIAN);data.limit(len);
+        return decode(root,data);
+    }
+    private static ObjMesh loadGltf(Path path) throws IOException {
+        JsonObject root=JsonParser.parseString(Files.readString(path)).getAsJsonObject();
+        var buffers=root.getAsJsonArray("buffers");
+        if(buffers.size()!=1)throw new IOException("Only single-buffer glTF supported");
+        String uri=buffers.get(0).getAsJsonObject().get("uri").getAsString();
+        byte[] bytes;
+        if(uri.startsWith("data:")&&uri.contains(";base64,")) bytes=Base64.getDecoder().decode(uri.substring(uri.indexOf(",")+1));
+        else {
+            Path folder=path.toAbsolutePath().normalize().getParent();
+            Path bin=folder.resolve(uri).normalize();
+            if(!folder.equals(bin.getParent())||!Files.isRegularFile(bin,LinkOption.NOFOLLOW_LINKS)||Files.size(bin)>32*1024*1024)throw new IOException("Invalid glTF buffer");
+            bytes=Files.readAllBytes(bin);
+        }
+        if(bytes.length>32*1024*1024)throw new IOException("Buffer too large");
+        return decode(root,ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN));
+    }
+    private static ObjMesh decode(JsonObject root,ByteBuffer data) throws IOException {
         var vertices=new ArrayList<ObjMesh.Vertex>();var triangles=new ArrayList<ObjMesh.Triangle>();
         for(var mesh:root.getAsJsonArray("meshes"))for(var element:mesh.getAsJsonObject().getAsJsonArray("primitives")){
             var p=element.getAsJsonObject();
