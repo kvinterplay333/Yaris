@@ -3,14 +3,35 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
 import java.nio.file.*;
 import java.io.IOException;
+import java.util.*;
 public final class YarisClient implements ClientModInitializer {
-    public static final Path ROOT = FabricLoader.getInstance().getConfigDir().resolve("Yaris");
+    public static final Path ROOT=FabricLoader.getInstance().getConfigDir().resolve("Yaris");
+    public static final AudioEngine AUDIO=new AudioEngine();
+    public static YarisSettings settings=new YarisSettings();
+    public static ObjMesh mesh;
     @Override public void onInitializeClient() {
         try {
             Files.createDirectories(ROOT.resolve("Sounds"));
             Files.createDirectories(ROOT.resolve("Models"));
-        } catch (IOException e) {
-            throw new IllegalStateException("Cannot initialize Yaris directories", e);
-        }
+            settings=YarisSettings.load(ROOT.resolve("config.json"));
+            if(!settings.model.isBlank()) loadModel(settings.model);
+            if(settings.enabled) playSelected();
+        } catch(Exception e) { System.err.println("Yaris initialization: "+e); }
+        Runtime.getRuntime().addShutdownHook(new Thread(AUDIO::close));
+    }
+    public static List<String> songs() throws IOException { return LocalAssets.list(ROOT.resolve("Sounds"),Set.of(".wav")); }
+    public static List<String> models() throws IOException { return LocalAssets.list(ROOT.resolve("Models"),Set.of(".obj")); }
+    public static void save() throws IOException { settings.save(ROOT.resolve("config.json")); }
+    public static void loadModel(String name) throws IOException {
+        mesh=ObjMesh.load(LocalAssets.resolve(ROOT.resolve("Models"),name));
+        settings.model=name;
+    }
+    public static void playSelected() throws IOException {
+        if(!settings.song.isBlank()) AUDIO.play(LocalAssets.resolve(ROOT.resolve("Sounds"),settings.song),settings.loop,settings.volume);
+    }
+    public static void toggle() throws IOException {
+        settings.enabled=!settings.enabled;
+        if(settings.enabled) playSelected(); else AUDIO.close();
+        save();
     }
 }
