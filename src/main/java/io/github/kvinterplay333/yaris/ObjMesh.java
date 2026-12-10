@@ -4,7 +4,9 @@ import java.io.*;
 import java.util.*;
 public record ObjMesh(List<Vertex> vertices, List<Triangle> triangles) {
     public record Vertex(float x,float y,float z) {}
-    public record Triangle(int a,int b,int c,int color) { public Triangle(int a,int b,int c){this(a,b,c,-1);} }
+    public record UV(float u,float v) {}
+    public record Surface(java.awt.image.BufferedImage image,UV a,UV b,UV c) {}
+    public record Triangle(int a,int b,int c,int color,Surface surface) { public Triangle(int a,int b,int c){this(a,b,c,-1,null);} public Triangle(int a,int b,int c,int color){this(a,b,c,color,null);} }
     public static ObjMesh load(Path file) throws IOException {
         if(Files.size(file)>8_000_000) throw new IOException("OBJ exceeds 8 MB");
         var vertices=new ArrayList<Vertex>();
@@ -28,7 +30,7 @@ public record ObjMesh(List<Vertex> vertices, List<Triangle> triangles) {
                 } else if(p[0].equals("f") && p.length>=4) {
                     int first=index(p[1],vertices.size());
                     for(int i=2;i<p.length-1;i++) {
-                        triangles.add(new Triangle(first,index(p[i],vertices.size()),index(p[i+1],vertices.size()),sample(textures.get(material),uv,p[1],p[i],p[i+1],color)));
+                        triangles.add(new Triangle(first,index(p[i],vertices.size()),index(p[i+1],vertices.size()),sample(textures.get(material),uv,p[1],p[i],p[i+1],color),surface(textures.get(material),uv,p[1],p[i],p[i+1])));
                         if(triangles.size()>100000) throw new IOException("Too many triangles");
                     }
                 }
@@ -59,6 +61,10 @@ public record ObjMesh(List<Vertex> vertices, List<Triangle> triangles) {
             }
         }
     }
+    private static Surface surface(java.awt.image.BufferedImage image,List<float[]> uv,String a,String b,String c){
+        if(image==null)return null;try{return new Surface(image,texcoord(uv,a),texcoord(uv,b),texcoord(uv,c));}catch(RuntimeException e){return null;}
+    }
+    private static UV texcoord(List<float[]> uv,String token){int i=Integer.parseInt(token.split("/",-1)[1]);float[] t=uv.get(i<0?uv.size()+i:i-1);return new UV(t[0],1-t[1]);}
     private static int sample(java.awt.image.BufferedImage image,List<float[]> uv,String a,String b,String c,int fallback){
         if(image==null)return fallback;
         try{
