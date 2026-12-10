@@ -10,6 +10,8 @@ public final class YarisSettings {
     public float intensity=.5f, speed=1, volume=.7f;
     public String song="", model="", modelMode="floating";
     public int modelCount=12;
+    public int modelColor=0xB464FF;
+    public boolean wireframe=false;
     public float modelScale=1, radius=5, lifetime=3, sensitivity=.5f;
     public Set<String> targets=new HashSet<>(Set.of("mobs"));
     public static YarisSettings load(Path path) throws IOException {
