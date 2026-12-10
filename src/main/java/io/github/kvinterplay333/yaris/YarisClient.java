@@ -10,14 +10,15 @@ public final class YarisClient implements ClientModInitializer {
     public static YarisSettings settings=new YarisSettings();
     public static ObjMesh mesh;
     @Override public void onInitializeClient() {
-        WorldModels.register();
         try {
             Files.createDirectories(ROOT.resolve("Sounds"));
             Files.createDirectories(ROOT.resolve("Models"));
+            System.out.println("[Yaris] Config directory: "+ROOT.toAbsolutePath());
             settings=YarisSettings.load(ROOT.resolve("config.json"));
             if(!settings.model.isBlank()) loadModel(settings.model);
             if(settings.enabled) playSelected();
-        } catch(Exception e) { System.err.println("Yaris initialization: "+e); }
+        } catch(Exception e) { e.printStackTrace(); }
+        WorldModels.register();
         Runtime.getRuntime().addShutdownHook(new Thread(AUDIO::close));
     }
     public static List<String> songs() throws IOException { return LocalAssets.list(ROOT.resolve("Sounds"),Set.of(".wav",".mp3",".ogg")); }
