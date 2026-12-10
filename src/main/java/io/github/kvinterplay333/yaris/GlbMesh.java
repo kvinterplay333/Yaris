@@ -39,6 +39,11 @@ public final class GlbMesh {
         var vertices=new ArrayList<ObjMesh.Vertex>();var triangles=new ArrayList<ObjMesh.Triangle>();
         for(var mesh:root.getAsJsonArray("meshes"))for(var element:mesh.getAsJsonObject().getAsJsonArray("primitives")){
             var p=element.getAsJsonObject();
+            int color=-1;
+            if(p.has("material")&&root.has("materials")){
+                var mat=root.getAsJsonArray("materials").get(p.get("material").getAsInt()).getAsJsonObject();
+                if(mat.has("pbrMetallicRoughness")){var m=mat.getAsJsonObject("pbrMetallicRoughness");if(m.has("baseColorFactor")){var v=m.getAsJsonArray("baseColorFactor");color=(channel(v.get(0).getAsFloat())<<16)|(channel(v.get(1).getAsFloat())<<8)|channel(v.get(2).getAsFloat());}}
+            }
             if(num(p,"mode",4)!=4)continue;
             var pos=access(root,p.getAsJsonObject("attributes").get("POSITION").getAsInt());
             if(num(pos,"componentType",0)!=5126||!pos.get("type").getAsString().equals("VEC3"))throw new IOException("Unsupported positions");
@@ -53,10 +58,11 @@ public final class GlbMesh {
                 int off=offset(root,ix),step=stride(root,ix,size);
                 for(int i=0;i<total;i++){int k=off+i*step;int v=size==1?Byte.toUnsignedInt(data.get(k)):size==2?Short.toUnsignedInt(data.getShort(k)):data.getInt(k);if(v<0||v>=count)throw new IOException("Invalid index");ids.add(v);}
             }else for(int i=0;i<count;i++)ids.add(i);
-            for(int i=0;i+2<ids.size();i+=3){if(triangles.size()>=100000)throw new IOException("Too many triangles");triangles.add(new ObjMesh.Triangle(base+ids.get(i),base+ids.get(i+1),base+ids.get(i+2)));}
+            for(int i=0;i+2<ids.size();i+=3){if(triangles.size()>=100000)throw new IOException("Too many triangles");triangles.add(new ObjMesh.Triangle(base+ids.get(i),base+ids.get(i+1),base+ids.get(i+2),color));}
         }
         return new ObjMesh(List.copyOf(vertices),List.copyOf(triangles));
     }
+    private static int channel(float v){return Math.round(255*Math.max(0,Math.min(1,v)));}
     private static int num(JsonObject o,String k,int d){return o.has(k)?o.get(k).getAsInt():d;}
     private static JsonObject access(JsonObject r,int i){return r.getAsJsonArray("accessors").get(i).getAsJsonObject();}
     private static JsonObject view(JsonObject r,JsonObject a){return r.getAsJsonArray("bufferViews").get(a.get("bufferView").getAsInt()).getAsJsonObject();}
