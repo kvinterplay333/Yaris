@@ -30,7 +30,7 @@ public final class WorldModels {
         float dx=a-x,dy=b-y,dz=c-z;
         float len=(float)Math.sqrt(dx*dx+dy*dy+dz*dz);
         if(len<.00001f)return;
-        v.addVertex(p,x,y,z).setColor(180,100,255,255).setNormal(p,dx/len,dy/len,dz/len).setLineWidth(2);
-        v.addVertex(p,a,b,c).setColor(180,100,255,255).setNormal(p,dx/len,dy/len,dz/len).setLineWidth(2);
+        v.addVertex(p,x,y,z).setColor((YarisClient.settings.modelColor>>16)&255,(YarisClient.settings.modelColor>>8)&255,YarisClient.settings.modelColor&255,255).setNormal(p,dx/len,dy/len,dz/len).setLineWidth(2);
+        v.addVertex(p,a,b,c).setColor((YarisClient.settings.modelColor>>16)&255,(YarisClient.settings.modelColor>>8)&255,YarisClient.settings.modelColor&255,255).setNormal(p,dx/len,dy/len,dz/len).setLineWidth(2);
     }
 }
