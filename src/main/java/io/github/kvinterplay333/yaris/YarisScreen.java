@@ -13,7 +13,35 @@ public final class YarisScreen extends Screen {
     private int tileY(int row){return 43+row*tileHeight();}
     public YarisScreen(Screen parent) { super(Component.literal("Yaris")); this.parent=parent; }
     private void button(String label,int row,Runnable action) {
-        tiles.add(new Tile(label,row,action));
+        tiles.add(new Tile(label.replace(": true",": Вкл").replace(": false",": Выкл"),row,action));
+    }
+    private static String targetName(String t){return switch(t){case "world"->"Весь мир";case "blocks"->"Блоки";case "mobs"->"Мобы";case "players"->"Игроки";case "items"->"Предметы";case "camera"->"Камера";case "hand"->"Рука";case "hud"->"Интерфейс";default->t;};}
+    private static String modeName(String t){return switch(t){case "floating"->"Парение";case "orbit"->"Орбита";case "particles"->"Частицы";default->t;};}
+    private static String hint(String label){
+        String key=label.split(":",2)[0];
+        return switch(key){
+            case "Yaris"->"Включает музыку и эффекты";
+            case "Музыка"->"Выбор трека из папки Sounds";
+            case "Модель"->"Выбор 3D-модели из папки Models";
+            case "Цели эффектов"->"Выбор объектов для кача и жмыха";
+            case "Кач"->"Покачивание под музыку";
+            case "Жмых"->"Шире и ниже при ударе баса";
+            case "Интенсивность"->"Сила визуальных эффектов";
+            case "Повтор"->"Повторять выбранную музыку";
+            case "Громкость"->"Громкость музыки";
+            case "Размер"->"Масштаб 3D-моделей";
+            case "Радиус"->"Расстояние появления моделей";
+            case "Скорость"->"Скорость анимации";
+            case "Время жизни"->"Время существования частиц";
+            case "Чувствительность"->"Порог реакции частиц на бас";
+            case "Каркас"->"Показывать рёбра полигонов";
+            case "Цвет модели"->"Цвет модели без материала";
+            case "Режим моделей"->"Парение, орбита или частицы";
+            case "Количество моделей"->"Число отображаемых моделей";
+            case "Настройки моделей"->"Размер, радиус и другие параметры";
+            case "Назад"->"Вернуться в главное меню";
+            default->"Включить или выключить эффект для этой цели";
+        };
     }
     private void run(IOAction action) { try { action.run(); status=""; } catch(Exception e) { status=String.valueOf(e.getMessage()); } }
     private interface IOAction { void run() throws Exception; }
@@ -23,35 +51,35 @@ public final class YarisScreen extends Screen {
         var s=YarisClient.settings;
         if(page==1){
             String[] targets={"world","blocks","mobs","players","items","camera","hand","hud"};
-            for(int i=0;i<targets.length;i++){String t=targets[i];button(t+": "+s.targets.contains(t),i,()->{if(!s.targets.remove(t))s.targets.add(t);});}
-            button("Back",10,()->page=0);return;
+            for(int i=0;i<targets.length;i++){String t=targets[i];button(targetName(t)+": "+s.targets.contains(t),i,()->{if(!s.targets.remove(t))s.targets.add(t);});}
+            button("Назад",10,()->page=0);return;
         }
         if(page==2){
-            button("Scale: "+s.modelScale,0,()->s.modelScale=s.modelScale>=3?.25f:s.modelScale+.25f);
-            button("Radius: "+s.radius,1,()->s.radius=s.radius>=20?1:s.radius+1);
-            button("Speed: "+s.speed,2,()->s.speed=s.speed>=3?.25f:s.speed+.25f);
-            button("Lifetime: "+s.lifetime,3,()->s.lifetime=s.lifetime>=10?1:s.lifetime+1);
-            button("Sensitivity: "+Math.round(s.sensitivity*100)+"%",4,()->s.sensitivity=s.sensitivity>=.99f?.1f:Math.min(1,s.sensitivity+.1f));
-            button("Wireframe: "+s.wireframe,5,()->s.wireframe=!s.wireframe);
-            button("Model color: #"+String.format("%06X",s.modelColor&0xFFFFFF),6,()->{
+            button("Размер: "+s.modelScale,0,()->s.modelScale=s.modelScale>=3?.25f:s.modelScale+.25f);
+            button("Радиус: "+s.radius,1,()->s.radius=s.radius>=20?1:s.radius+1);
+            button("Скорость: "+s.speed,2,()->s.speed=s.speed>=3?.25f:s.speed+.25f);
+            button("Время жизни: "+s.lifetime,3,()->s.lifetime=s.lifetime>=10?1:s.lifetime+1);
+            button("Чувствительность: "+Math.round(s.sensitivity*100)+"%",4,()->s.sensitivity=s.sensitivity>=.99f?.1f:Math.min(1,s.sensitivity+.1f));
+            button("Каркас: "+s.wireframe,5,()->s.wireframe=!s.wireframe);
+            button("Цвет модели: #"+String.format("%06X",s.modelColor&0xFFFFFF),6,()->{
                 int[] colors={0xB464FF,0xFFFFFF,0xFF4040,0x40FF80,0x409FFF,0xFFD040};
                 int i=0;while(i<colors.length&&colors[i]!=s.modelColor)i++;
                 s.modelColor=colors[(i+1)%colors.length];
             });
-            button("Back",10,()->page=0);return;
+            button("Назад",10,()->page=0);return;
         }
         button("Yaris: "+s.enabled,0,()->run(YarisClient::toggle));
-        button("Music: "+s.song,1,()->run(()->{s.song=next(YarisClient.songs(),s.song);if(s.enabled)YarisClient.playSelected();}));
-        button("Model: "+s.model,2,()->run(()->{String n=next(YarisClient.models(),s.model);if(!n.isEmpty())YarisClient.loadModel(n);}));
-        button("Effect targets",3,()->page=1);
-        button("Shake: "+s.shake,4,()->s.shake=!s.shake);
-        button("Intensity: "+Math.round(s.intensity*100)+"%",5,()->s.intensity=s.intensity>=.99f?.1f:Math.min(1,s.intensity+.1f));
-        button("Loop: "+s.loop,6,()->{s.loop=!s.loop;if(s.enabled)run(YarisClient::playSelected);});
-        button("Volume: "+Math.round(s.volume*100)+"%",7,()->{s.volume=s.volume>=.99f?0:Math.min(1,s.volume+.1f);if(s.enabled)run(YarisClient::playSelected);});
-        button("Squash: "+s.squash,8,()->s.squash=!s.squash);
-        button("Model mode: "+s.modelMode,9,()->s.modelMode=s.modelMode.equals("floating")?"orbit":s.modelMode.equals("orbit")?"particles":"floating");
-        button("Models: "+s.modelCount,10,()->s.modelCount=s.modelCount>=64?4:s.modelCount+4);
-        button("Advanced model settings",11,()->page=2);
+        button("Музыка: "+s.song,1,()->run(()->{s.song=next(YarisClient.songs(),s.song);if(s.enabled)YarisClient.playSelected();}));
+        button("Модель: "+s.model,2,()->run(()->{String n=next(YarisClient.models(),s.model);if(!n.isEmpty())YarisClient.loadModel(n);}));
+        button("Цели эффектов",3,()->page=1);
+        button("Кач: "+s.shake,4,()->s.shake=!s.shake);
+        button("Интенсивность: "+Math.round(s.intensity*100)+"%",5,()->s.intensity=s.intensity>=.99f?.1f:Math.min(1,s.intensity+.1f));
+        button("Повтор: "+s.loop,6,()->{s.loop=!s.loop;if(s.enabled)run(YarisClient::playSelected);});
+        button("Громкость: "+Math.round(s.volume*100)+"%",7,()->{s.volume=s.volume>=.99f?0:Math.min(1,s.volume+.1f);if(s.enabled)run(YarisClient::playSelected);});
+        button("Жмых: "+s.squash,8,()->s.squash=!s.squash);
+        button("Режим моделей: "+modeName(s.modelMode),9,()->s.modelMode=s.modelMode.equals("floating")?"orbit":s.modelMode.equals("orbit")?"particles":"floating");
+        button("Количество моделей: "+s.modelCount,10,()->s.modelCount=s.modelCount>=64?4:s.modelCount+4);
+        button("Настройки моделей",11,()->page=2);
     }
     @Override public boolean isPauseScreen(){return false;}
     @Override public void render(net.minecraft.client.gui.GuiGraphics graphics,int mouseX,int mouseY,float partialTick){
@@ -60,15 +88,18 @@ public final class YarisScreen extends Screen {
         graphics.fill(left,5,right,height-5,0xFF171320);
         graphics.fill(left,5,right,7,0xFFB464FF);
         graphics.drawString(font,"Y A R I S",left+12,14,0xFFE0BCFF);
-        graphics.drawString(font,page==0?"CONTROL":page==1?"TARGETS":"MODELS",right-60,14,0xFF9C90AD);
+        graphics.drawString(font,page==0?"УПРАВЛЕНИЕ":page==1?"ЦЕЛИ":"МОДЕЛИ",right-60,14,0xFF9C90AD);
         graphics.fill(left+12,30,right-12,34,0xFF30253E);
         graphics.fill(left+12,30,left+12+(int)((right-left-24)*Math.max(0,Math.min(1,YarisClient.AUDIO.bass()))),34,0xFFB464FF);
+        String help="Наведи курсор на настройку";
         for(Tile tile:tiles){
             int y=tileY(tile.row());boolean hover=mouseX>=left+12&&mouseX<right-12&&mouseY>=y&&mouseY<y+tileHeight()-2;
+            if(hover)help=hint(tile.label());
             graphics.fill(left+12,y,right-12,y+tileHeight()-2,hover?0xFF50356A:0xFF292237);
             graphics.fill(left+12,y,left+14,y+tileHeight()-2,hover?0xFFE0BCFF:0xFF7951A8);
             graphics.drawString(font,font.plainSubstrByWidth(tile.label(),right-left-40),left+20,y+Math.max(0,(tileHeight()-10)/2),0xFFF2E9FF);
         }
+        graphics.drawCenteredString(font,font.plainSubstrByWidth(help,Math.max(1,width-12)),width/2,height-20,0xFFE0BCFF);
         String message=status.isEmpty()?YarisClient.AUDIO.error():status;
         if(!message.isEmpty())graphics.drawCenteredString(font,font.plainSubstrByWidth(message,Math.max(1,width-12)),width/2,height-10,0xFFFF7777);
     }
