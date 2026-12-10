@@ -7,6 +7,9 @@
   "entrypoints": {
     "client": [
       "io.github.kvinterplay333.yaris.YarisClient"
+    ],
+    "modmenu": [
+      "io.github.kvinterplay333.yaris.YarisModMenu"
     ]
   },
   "depends": {
