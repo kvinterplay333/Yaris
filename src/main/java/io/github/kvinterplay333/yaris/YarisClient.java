@@ -19,7 +19,7 @@ public final class YarisClient implements ClientModInitializer {
         } catch(Exception e) { System.err.println("Yaris initialization: "+e); }
         Runtime.getRuntime().addShutdownHook(new Thread(AUDIO::close));
     }
-    public static List<String> songs() throws IOException { return LocalAssets.list(ROOT.resolve("Sounds"),Set.of(".wav")); }
+    public static List<String> songs() throws IOException { return LocalAssets.list(ROOT.resolve("Sounds"),Set.of(".wav",".mp3",".ogg")); }
     public static List<String> models() throws IOException { return LocalAssets.list(ROOT.resolve("Models"),Set.of(".obj")); }
     public static void save() throws IOException { settings.save(ROOT.resolve("config.json")); }
     public static void loadModel(String name) throws IOException {
