@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "yaris",
+  "version": "0.1.0",
+  "name": "Yaris",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "io.github.kvinterplay333.yaris.YarisClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.0",
+    "minecraft": "1.21.11",
+    "java": ">=21"
+  }
+}
