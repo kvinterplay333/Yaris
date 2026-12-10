@@ -9,7 +9,8 @@
     "ItemInHandRendererMixin",
     "ItemEntityRendererMixin",
     "HudMixin",
-    "BlockEntityRenderDispatcherMixin"
+    "BlockEntityRenderDispatcherMixin",
+    "TerrainMixin"
   ],
   "injectors": {
     "defaultRequire": 1
