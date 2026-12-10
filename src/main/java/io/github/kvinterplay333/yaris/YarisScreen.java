@@ -54,7 +54,8 @@ public final class YarisScreen extends Screen {
     @Override public boolean isPauseScreen(){return false;}
     @Override public void render(net.minecraft.client.gui.GuiGraphics graphics,int mouseX,int mouseY,float partialTick){
         super.render(graphics,mouseX,mouseY,partialTick);
-        if(!status.isEmpty())graphics.drawCenteredString(font,status,width/2,height-10,0xFFFF7777);
+        String message=status.isEmpty()?YarisClient.AUDIO.error():status;
+        if(!message.isEmpty())graphics.drawCenteredString(font,font.plainSubstrByWidth(message,Math.max(1,width-12)),width/2,height-10,0xFFFF7777);
     }
     @Override public void onClose() { if(minecraft!=null)minecraft.setScreen(parent); }
 }
