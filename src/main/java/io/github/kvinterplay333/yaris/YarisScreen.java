@@ -11,7 +11,7 @@ public final class YarisScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal(label),b->{
             try { action.run(); YarisClient.save(); } catch(Exception e) { status=e.getMessage(); }
             rebuildWidgets();
-        }).bounds(width/2-105,24+row*23,210,20).build());
+        }).bounds(width/2-105,12+row*Math.max(12,Math.min(23,(height-24)/12)),210,Math.max(11,Math.min(20,(height-24)/12-1))).build());
     }
     private void run(IOAction action) { try { action.run(); status=""; } catch(Exception e) { status=String.valueOf(e.getMessage()); } }
     private interface IOAction { void run() throws Exception; }
@@ -26,7 +26,10 @@ public final class YarisScreen extends Screen {
         button("Intensity: "+Math.round(s.intensity*100)+"%",5,()->s.intensity=s.intensity>=.99f?.1f:Math.min(1,s.intensity+.1f));
         button("Loop: "+s.loop,6,()->{s.loop=!s.loop;if(s.enabled)run(YarisClient::playSelected);});
         button("Volume: "+Math.round(s.volume*100)+"%",7,()->{s.volume=s.volume>=.99f?0:Math.min(1,s.volume+.1f);if(s.enabled)run(YarisClient::playSelected);});
-        button(status.isEmpty()?"Done":status,8,this::onClose);
+        button("Squash: "+s.squash,8,()->s.squash=!s.squash);
+        button("Model mode: "+s.modelMode,9,()->s.modelMode=s.modelMode.equals("floating")?"orbit":s.modelMode.equals("orbit")?"particles":"floating");
+        button("Models: "+s.modelCount,10,()->s.modelCount=s.modelCount>=64?4:s.modelCount+4);
+        button(status.isEmpty()?"Done":status,11,this::onClose);
     }
     @Override public void onClose() { if(minecraft!=null)minecraft.setScreen(parent); }
 }
