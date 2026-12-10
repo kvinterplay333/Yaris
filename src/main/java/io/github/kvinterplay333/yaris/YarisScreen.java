@@ -1,23 +1,25 @@
 package io.github.kvinterplay333.yaris;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.components.Button;
+
 import net.minecraft.network.chat.Component;
 import java.util.*;
 public final class YarisScreen extends Screen {
     private final Screen parent;
     private String status="";
     private int page=0;
+    private record Tile(String label,int row,Runnable action){}
+    private final List<Tile> tiles=new ArrayList<>();
+    private int tileHeight(){return Math.max(10,Math.min(24,(height-64)/12));}
+    private int tileY(int row){return 43+row*tileHeight();}
     public YarisScreen(Screen parent) { super(Component.literal("Yaris")); this.parent=parent; }
     private void button(String label,int row,Runnable action) {
-        addRenderableWidget(Button.builder(Component.literal(label),b->{
-            try { action.run(); YarisClient.save(); } catch(Exception e) { status=e.getMessage(); }
-            rebuildWidgets();
-        }).bounds(width/2-105,12+row*Math.max(12,Math.min(23,(height-24)/12)),210,Math.max(11,Math.min(20,(height-24)/12-1))).build());
+        tiles.add(new Tile(label,row,action));
     }
     private void run(IOAction action) { try { action.run(); status=""; } catch(Exception e) { status=String.valueOf(e.getMessage()); } }
     private interface IOAction { void run() throws Exception; }
     private String next(List<String> list,String current) { return list.isEmpty()?"":list.get((list.indexOf(current)+1)%list.size()); }
     @Override protected void init() {
+        tiles.clear();
         var s=YarisClient.settings;
         if(page==1){
             String[] targets={"world","blocks","mobs","players","items","camera","hand","hud"};
@@ -53,9 +55,28 @@ public final class YarisScreen extends Screen {
     }
     @Override public boolean isPauseScreen(){return false;}
     @Override public void render(net.minecraft.client.gui.GuiGraphics graphics,int mouseX,int mouseY,float partialTick){
-        super.render(graphics,mouseX,mouseY,partialTick);
+        int left=width/2-125,right=width/2+125;
+        graphics.fill(0,0,width,height,0xA0100C19);
+        graphics.fill(left,5,right,height-5,0xFF171320);
+        graphics.fill(left,5,right,7,0xFFB464FF);
+        graphics.drawString(font,"Y A R I S",left+12,14,0xFFE0BCFF);
+        graphics.drawString(font,page==0?"CONTROL":page==1?"TARGETS":"MODELS",right-60,14,0xFF9C90AD);
+        graphics.fill(left+12,30,right-12,34,0xFF30253E);
+        graphics.fill(left+12,30,left+12+(int)((right-left-24)*Math.max(0,Math.min(1,YarisClient.AUDIO.bass()))),34,0xFFB464FF);
+        for(Tile tile:tiles){
+            int y=tileY(tile.row());boolean hover=mouseX>=left+12&&mouseX<right-12&&mouseY>=y&&mouseY<y+tileHeight()-2;
+            graphics.fill(left+12,y,right-12,y+tileHeight()-2,hover?0xFF50356A:0xFF292237);
+            graphics.fill(left+12,y,left+14,y+tileHeight()-2,hover?0xFFE0BCFF:0xFF7951A8);
+            graphics.drawString(font,font.plainSubstrByWidth(tile.label(),right-left-40),left+20,y+Math.max(0,(tileHeight()-10)/2),0xFFF2E9FF);
+        }
         String message=status.isEmpty()?YarisClient.AUDIO.error():status;
         if(!message.isEmpty())graphics.drawCenteredString(font,font.plainSubstrByWidth(message,Math.max(1,width-12)),width/2,height-10,0xFFFF7777);
+    }
+    @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean doubleClick){
+        if(event.button()==0&&event.x()>=width/2-113&&event.x()<width/2+113){
+            for(Tile tile:List.copyOf(tiles)){int y=tileY(tile.row());if(event.y()>=y&&event.y()<y+tileHeight()-2){try{tile.action().run();YarisClient.save();}catch(Exception e){status=String.valueOf(e.getMessage());}init();return true;}}
+        }
+        return super.mouseClicked(event,doubleClick);
     }
     @Override public void onClose() { if(minecraft!=null)minecraft.setScreen(parent); }
 }
