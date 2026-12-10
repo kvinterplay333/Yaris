@@ -13,9 +13,11 @@ public final class WorldModels {
             try {
                 pose.translate(mc.player.getX()-camera.x,mc.player.getY()-camera.y,mc.player.getZ()-camera.z);
                 var s=YarisClient.settings;
+                ModelTextures.begin(YarisClient.mesh);
                 var consumer=context.consumers().getBuffer(s.wireframe?RenderTypes.lines():RenderTypes.debugQuads());
-                ModelScene.render((ax,ay,az,bx,by,bz,cx,cy,cz,nx,ny,nz,color)->{
+                ModelScene.render((ax,ay,az,bx,by,bz,cx,cy,cz,nx,ny,nz,color,surface)->{
                     if(s.wireframe){edge(consumer,pose.last(),ax,ay,az,bx,by,bz);edge(consumer,pose.last(),bx,by,bz,cx,cy,cz);edge(consumer,pose.last(),cx,cy,cz,ax,ay,az);return;}
+                    if(surface!=null){var tex=ModelTextures.get(surface.image());if(tex!=null){var out=context.consumers().getBuffer(RenderTypes.entityTranslucent(tex));vertex(out,pose.last(),ax,ay,az,nx,ny,nz,surface.a());vertex(out,pose.last(),bx,by,bz,nx,ny,nz,surface.b());vertex(out,pose.last(),cx,cy,cz,nx,ny,nz,surface.c());vertex(out,pose.last(),cx,cy,cz,nx,ny,nz,surface.c());return;}}
                     int rgb=color<0?s.modelColor:color;
                     float shade=.6f+.4f*Math.abs(ny);
                     int r=(int)(((rgb>>16)&255)*shade),g=(int)(((rgb>>8)&255)*shade),b=(int)((rgb&255)*shade);
@@ -27,6 +29,7 @@ public final class WorldModels {
             } finally { pose.popPose(); }
         });
     }
+    private static void vertex(com.mojang.blaze3d.vertex.VertexConsumer v,com.mojang.blaze3d.vertex.PoseStack.Pose p,float x,float y,float z,float nx,float ny,float nz,ObjMesh.UV uv){v.addVertex(p,x,y,z).setColor(255,255,255,255).setUv(uv.u(),uv.v()).setOverlay(0,10).setLight(15728880).setNormal(p,nx,ny,nz);}
     private static void edge(com.mojang.blaze3d.vertex.VertexConsumer v,com.mojang.blaze3d.vertex.PoseStack.Pose p,float x,float y,float z,float a,float b,float c){
         float dx=a-x,dy=b-y,dz=c-z;
         float len=(float)Math.sqrt(dx*dx+dy*dy+dz*dz);
