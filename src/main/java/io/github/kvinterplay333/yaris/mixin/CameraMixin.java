@@ -3,7 +3,7 @@ import io.github.kvinterplay333.yaris.YarisClient;
 import io.github.kvinterplay333.yaris.VisualMotion;
 import net.minecraft.client.Camera;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.At;
 @Mixin(Camera.class)
 public abstract class CameraMixin {
