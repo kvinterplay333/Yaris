@@ -14,10 +14,11 @@ public final class WorldModels {
                 pose.translate(mc.player.getX()-camera.x,mc.player.getY()-camera.y,mc.player.getZ()-camera.z);
                 var s=YarisClient.settings;
                 var consumer=context.consumers().getBuffer(s.wireframe?RenderTypes.lines():RenderTypes.debugQuads());
-                ModelScene.render((ax,ay,az,bx,by,bz,cx,cy,cz,nx,ny,nz)->{
+                ModelScene.render((ax,ay,az,bx,by,bz,cx,cy,cz,nx,ny,nz,color)->{
                     if(s.wireframe){edge(consumer,pose.last(),ax,ay,az,bx,by,bz);edge(consumer,pose.last(),bx,by,bz,cx,cy,cz);edge(consumer,pose.last(),cx,cy,cz,ax,ay,az);return;}
+                    int rgb=color<0?s.modelColor:color;
                     float shade=.6f+.4f*Math.abs(ny);
-                    int r=(int)(((s.modelColor>>16)&255)*shade),g=(int)(((s.modelColor>>8)&255)*shade),b=(int)((s.modelColor&255)*shade);
+                    int r=(int)(((rgb>>16)&255)*shade),g=(int)(((rgb>>8)&255)*shade),b=(int)((rgb&255)*shade);
                     consumer.addVertex(pose.last(),ax,ay,az).setColor(r,g,b,255);
                     consumer.addVertex(pose.last(),bx,by,bz).setColor(r,g,b,255);
                     consumer.addVertex(pose.last(),cx,cy,cz).setColor(r,g,b,255);
