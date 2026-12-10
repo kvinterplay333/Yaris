@@ -4,13 +4,16 @@ import java.nio.file.*;
 import java.io.*;
 public final class AudioEngine implements AutoCloseable {
     private volatile float bass;
+    private volatile boolean paused;
+    public synchronized void pause(boolean value){paused=value; if(value)bass=0; var line=output; if(line!=null&&line.isOpen()){if(value)line.stop();else line.start();}notifyAll();}
+    private synchronized boolean awaitResume() throws InterruptedException {while(active()&&paused)wait();return active();}
     private volatile boolean playing;
     private volatile Thread worker;
     private volatile String error="";
     public String error(){return error;}
     private boolean active(){return playing&&Thread.currentThread()==worker;}
     private volatile SourceDataLine output;
-    public float bass() { return bass; }
+    public float bass() { return paused?0:bass; }
     public boolean playing() { return playing; }
     public synchronized void play(Path file, boolean loop, float volume) {
         close();
@@ -24,12 +27,12 @@ public final class AudioEngine implements AutoCloseable {
                         try (AudioInputStream pcm = AudioSystem.getAudioInputStream(f,input); SourceDataLine line = AudioSystem.getSourceDataLine(f)) {
                             line.open(f);
                             if(!active())return;
-                            output = line; line.start();
+                            synchronized(this){if(!active())return;output=line;if(!paused)line.start();}
                             byte[] buf = new byte[2048];
                             double low = 0;
                             double alpha = 1-Math.exp(-2*Math.PI*150/f.getSampleRate());
                             int n;
-                            while (active() && (n=pcm.read(buf))>0) {
+                            while (awaitResume() && (n=pcm.read(buf))>0) {
                                 double sum=0;
                                 for(int i=0;i+1<n;i+=2) {
                                     short s=(short)((buf[i]&255)|(buf[i+1]<<8));
@@ -41,7 +44,7 @@ public final class AudioEngine implements AutoCloseable {
                                 bass=(float)Math.min(1,Math.sqrt(sum/Math.max(1,n/2))*4);
                                 line.write(buf,0,n);
                             }
-                            if(active()) line.drain();
+                            if(awaitResume()) line.drain();
                         }
                     }
                 } while(active() && loop);
@@ -58,5 +61,6 @@ public final class AudioEngine implements AutoCloseable {
             worker=null;
         }
         bass=0;
+        notifyAll();
     }
 }
