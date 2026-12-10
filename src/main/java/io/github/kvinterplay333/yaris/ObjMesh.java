@@ -1,0 +1,39 @@
+package io.github.kvinterplay333.yaris;
+import java.nio.file.*;
+import java.io.*;
+import java.util.*;
+public record ObjMesh(List<Vertex> vertices, List<Triangle> triangles) {
+    public record Vertex(float x,float y,float z) {}
+    public record Triangle(int a,int b,int c) {}
+    public static ObjMesh load(Path file) throws IOException {
+        if(Files.size(file)>8_000_000) throw new IOException("OBJ exceeds 8 MB");
+        var vertices=new ArrayList<Vertex>();
+        var triangles=new ArrayList<Triangle>();
+        try(var reader=Files.newBufferedReader(file)) {
+            String line;
+            while((line=reader.readLine())!=null) {
+                String[] p=line.split("#",2)[0].trim().split("\\s+");
+                if(p[0].equals("v") && p.length>=4) {
+                    float x=Float.parseFloat(p[1]),y=Float.parseFloat(p[2]),z=Float.parseFloat(p[3]);
+                    if(!Float.isFinite(x)||!Float.isFinite(y)||!Float.isFinite(z)) throw new IOException("Invalid vertex");
+                    vertices.add(new Vertex(x,y,z));
+                } else if(p[0].equals("f") && p.length>=4) {
+                    int first=index(p[1],vertices.size());
+                    for(int i=2;i<p.length-1;i++) {
+                        triangles.add(new Triangle(first,index(p[i],vertices.size()),index(p[i+1],vertices.size())));
+                        if(triangles.size()>100000) throw new IOException("Too many triangles");
+                    }
+                }
+                if(vertices.size()>100000) throw new IOException("Too many vertices");
+            }
+        } catch(NumberFormatException e) { throw new IOException("Invalid OBJ",e); }
+        if(triangles.isEmpty()) throw new IOException("Empty mesh");
+        return new ObjMesh(List.copyOf(vertices),List.copyOf(triangles));
+    }
+    private static int index(String s,int size) throws IOException {
+        int n=Integer.parseInt(s.split("/",-1)[0]);
+        int i=n<0?size+n:n-1;
+        if(i<0||i>=size) throw new IOException("Invalid face index");
+        return i;
+    }
+}
