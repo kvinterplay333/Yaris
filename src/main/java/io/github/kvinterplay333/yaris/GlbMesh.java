@@ -6,6 +6,9 @@ import java.io.*;
 import java.util.*;
 public final class GlbMesh {
     public static ObjMesh load(Path path) throws IOException {
+        try{return loadChecked(path);}catch(RuntimeException e){throw new IOException("Invalid GLB/glTF model",e);}
+    }
+    private static ObjMesh loadChecked(Path path) throws IOException {
         if(Files.size(path)>32*1024*1024)throw new IOException("GLB too large");
         if(path.toString().toLowerCase(Locale.ROOT).endsWith(".gltf")) return loadGltf(path);
         ByteBuffer b=ByteBuffer.wrap(Files.readAllBytes(path)).order(ByteOrder.LITTLE_ENDIAN);
@@ -50,17 +53,23 @@ public final class GlbMesh {
             int count=num(pos,"count",0),base=vertices.size();
             if(count<0||count>100000-base)throw new IOException("Too many vertices");
             int start=offset(root,pos),stride=stride(root,pos,12);
-            for(int i=0;i<count;i++){int k=start+i*stride;vertices.add(new ObjMesh.Vertex(data.getFloat(k),data.getFloat(k+4),data.getFloat(k+8)));}
+            checkRange(data,start,stride,count,12);
+            for(int i=0;i<count;i++){int k=start+i*stride;float x=data.getFloat(k),y=data.getFloat(k+4),z=data.getFloat(k+8);if(!Float.isFinite(x)||!Float.isFinite(y)||!Float.isFinite(z))throw new IOException("Invalid vertex");vertices.add(new ObjMesh.Vertex(x,y,z));}
             var ids=new ArrayList<Integer>();
             if(p.has("indices")){
                 var ix=access(root,p.get("indices").getAsInt());int type=num(ix,"componentType",0),size=type==5121?1:type==5123?2:type==5125?4:0;
                 int total=num(ix,"count",0);if(size==0||total<0||total>300000)throw new IOException("Unsupported indices");
                 int off=offset(root,ix),step=stride(root,ix,size);
+                checkRange(data,off,step,total,size);
                 for(int i=0;i<total;i++){int k=off+i*step;int v=size==1?Byte.toUnsignedInt(data.get(k)):size==2?Short.toUnsignedInt(data.getShort(k)):data.getInt(k);if(v<0||v>=count)throw new IOException("Invalid index");ids.add(v);}
             }else for(int i=0;i<count;i++)ids.add(i);
             for(int i=0;i+2<ids.size();i+=3){if(triangles.size()>=100000)throw new IOException("Too many triangles");triangles.add(new ObjMesh.Triangle(base+ids.get(i),base+ids.get(i+1),base+ids.get(i+2),color));}
         }
+        if(triangles.isEmpty())throw new IOException("Empty mesh");
         return new ObjMesh(List.copyOf(vertices),List.copyOf(triangles));
+    }
+    private static void checkRange(ByteBuffer data,int offset,int stride,int count,int size)throws IOException{
+        if(offset<0||stride<size||count<0||(long)offset+Math.max(0,count-1L)*stride+(count==0?0:size)>data.limit())throw new IOException("Invalid accessor range");
     }
     private static int channel(float v){return Math.round(255*Math.max(0,Math.min(1,v)));}
     private static int num(JsonObject o,String k,int d){return o.has(k)?o.get(k).getAsInt():d;}
