@@ -71,7 +71,7 @@ public final class GlbMesh {
                 checkRange(data,off,step,total,size);
                 for(int i=0;i<total;i++){int k=off+i*step;int v=size==1?Byte.toUnsignedInt(data.get(k)):size==2?Short.toUnsignedInt(data.getShort(k)):data.getInt(k);if(v<0||v>=count)throw new IOException("Invalid index");ids.add(v);}
             }else for(int i=0;i<count;i++)ids.add(i);
-            for(int i=0;i+2<ids.size();i+=3){if(triangles.size()>=100000)throw new IOException("Too many triangles");triangles.add(new ObjMesh.Triangle(base+ids.get(i),base+ids.get(i+1),base+ids.get(i+2),sample(image,uv,ids.get(i),ids.get(i+1),ids.get(i+2),color)));}
+            for(int i=0;i+2<ids.size();i+=3){if(triangles.size()>=100000)throw new IOException("Too many triangles");triangles.add(new ObjMesh.Triangle(base+ids.get(i),base+ids.get(i+1),base+ids.get(i+2),sample(image,uv,ids.get(i),ids.get(i+1),ids.get(i+2),color),surface(image,uv,ids.get(i),ids.get(i+1),ids.get(i+2))));}
         }
         if(triangles.isEmpty())throw new IOException("Empty mesh");
         return new ObjMesh(List.copyOf(vertices),List.copyOf(triangles));
@@ -99,6 +99,7 @@ public final class GlbMesh {
             }
         }catch(Exception e){return null;}
     }
+    private static ObjMesh.Surface surface(java.awt.image.BufferedImage image,float[][] uv,int a,int b,int c){if(image==null||uv==null)return null;return new ObjMesh.Surface(image,new ObjMesh.UV(uv[a][0],uv[a][1]),new ObjMesh.UV(uv[b][0],uv[b][1]),new ObjMesh.UV(uv[c][0],uv[c][1]));}
     private static int sample(java.awt.image.BufferedImage image,float[][] uv,int a,int b,int c,int fallback){
         if(image==null||uv==null)return fallback;
         double u=(uv[a][0]+uv[b][0]+uv[c][0])/3.0,v=(uv[a][1]+uv[b][1]+uv[c][1])/3.0;
