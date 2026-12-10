@@ -29,7 +29,7 @@ public final class WorldModels {
             } finally { pose.popPose(); }
         });
     }
-    private static void vertex(com.mojang.blaze3d.vertex.VertexConsumer v,com.mojang.blaze3d.vertex.PoseStack.Pose p,float x,float y,float z,float nx,float ny,float nz,ObjMesh.UV uv){v.addVertex(p,x,y,z).setColor(255,255,255,255).setUv(uv.u(),uv.v()).setOverlay(0,10).setLight(15728880).setNormal(p,nx,ny,nz);}
+    private static void vertex(com.mojang.blaze3d.vertex.VertexConsumer v,com.mojang.blaze3d.vertex.PoseStack.Pose p,float x,float y,float z,float nx,float ny,float nz,ObjMesh.UV uv){v.addVertex(p,x,y,z).setColor(255,255,255,255).setUv(uv.u(),uv.v()).setOverlay(655360).setLight(15728880).setNormal(p,nx,ny,nz);}
     private static void edge(com.mojang.blaze3d.vertex.VertexConsumer v,com.mojang.blaze3d.vertex.PoseStack.Pose p,float x,float y,float z,float a,float b,float c){
         float dx=a-x,dy=b-y,dz=c-z;
         float len=(float)Math.sqrt(dx*dx+dy*dy+dz*dz);
