@@ -10,6 +10,7 @@ public final class YarisClient implements ClientModInitializer {
     public static YarisSettings settings=new YarisSettings();
     public static ObjMesh mesh;
     @Override public void onInitializeClient() {
+        WorldModels.register();
         try {
             Files.createDirectories(ROOT.resolve("Sounds"));
             Files.createDirectories(ROOT.resolve("Models"));
