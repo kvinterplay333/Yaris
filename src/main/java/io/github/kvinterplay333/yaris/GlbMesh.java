@@ -1,0 +1,45 @@
+package io.github.kvinterplay333.yaris;
+import com.google.gson.*;
+import java.nio.*;
+import java.nio.file.*;
+import java.io.*;
+import java.util.*;
+public final class GlbMesh {
+    public static ObjMesh load(Path path) throws IOException {
+        if(Files.size(path)>32*1024*1024)throw new IOException("GLB too large");
+        ByteBuffer b=ByteBuffer.wrap(Files.readAllBytes(path)).order(ByteOrder.LITTLE_ENDIAN);
+        if(b.getInt()!=0x46546c67||b.getInt()!=2||b.getInt()!=b.capacity())throw new IOException("Invalid GLB");
+        int n=b.getInt();
+        if(b.getInt()!=0x4e4f534a||n<0||n>b.remaining())throw new IOException("Invalid JSON chunk");
+        byte[] json=new byte[n];b.get(json);
+        JsonObject root=JsonParser.parseString(new String(json,java.nio.charset.StandardCharsets.UTF_8).trim()).getAsJsonObject();
+        int len=b.getInt();
+        if(b.getInt()!=0x004e4942||len<0||len>b.remaining())throw new IOException("Missing binary chunk");
+        ByteBuffer data=b.slice().order(ByteOrder.LITTLE_ENDIAN);data.limit(len);
+        var vertices=new ArrayList<ObjMesh.Vertex>();var triangles=new ArrayList<ObjMesh.Triangle>();
+        for(var mesh:root.getAsJsonArray("meshes"))for(var element:mesh.getAsJsonObject().getAsJsonArray("primitives")){
+            var p=element.getAsJsonObject();
+            if(num(p,"mode",4)!=4)continue;
+            var pos=access(root,p.getAsJsonObject("attributes").get("POSITION").getAsInt());
+            if(num(pos,"componentType",0)!=5126||!pos.get("type").getAsString().equals("VEC3"))throw new IOException("Unsupported positions");
+            int count=num(pos,"count",0),base=vertices.size();
+            if(count<0||count>100000-base)throw new IOException("Too many vertices");
+            int start=offset(root,pos),stride=stride(root,pos,12);
+            for(int i=0;i<count;i++){int k=start+i*stride;vertices.add(new ObjMesh.Vertex(data.getFloat(k),data.getFloat(k+4),data.getFloat(k+8)));}
+            var ids=new ArrayList<Integer>();
+            if(p.has("indices")){
+                var ix=access(root,p.get("indices").getAsInt());int type=num(ix,"componentType",0),size=type==5121?1:type==5123?2:type==5125?4:0;
+                int total=num(ix,"count",0);if(size==0||total<0||total>300000)throw new IOException("Unsupported indices");
+                int off=offset(root,ix),step=stride(root,ix,size);
+                for(int i=0;i<total;i++){int k=off+i*step;int v=size==1?Byte.toUnsignedInt(data.get(k)):size==2?Short.toUnsignedInt(data.getShort(k)):data.getInt(k);if(v<0||v>=count)throw new IOException("Invalid index");ids.add(v);}
+            }else for(int i=0;i<count;i++)ids.add(i);
+            for(int i=0;i+2<ids.size();i+=3){if(triangles.size()>=100000)throw new IOException("Too many triangles");triangles.add(new ObjMesh.Triangle(base+ids.get(i),base+ids.get(i+1),base+ids.get(i+2)));}
+        }
+        return new ObjMesh(List.copyOf(vertices),List.copyOf(triangles));
+    }
+    private static int num(JsonObject o,String k,int d){return o.has(k)?o.get(k).getAsInt():d;}
+    private static JsonObject access(JsonObject r,int i){return r.getAsJsonArray("accessors").get(i).getAsJsonObject();}
+    private static JsonObject view(JsonObject r,JsonObject a){return r.getAsJsonArray("bufferViews").get(a.get("bufferView").getAsInt()).getAsJsonObject();}
+    private static int offset(JsonObject r,JsonObject a){return Math.addExact(num(view(r,a),"byteOffset",0),num(a,"byteOffset",0));}
+    private static int stride(JsonObject r,JsonObject a,int d){return num(view(r,a),"byteStride",d);}
+}
