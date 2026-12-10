@@ -10,7 +10,8 @@
     "ItemEntityRendererMixin",
     "HudMixin",
     "BlockEntityRenderDispatcherMixin",
-    "TerrainMixin"
+    "TerrainMixin",
+    "ProjectionMixin"
   ],
   "injectors": {
     "defaultRequire": 1
