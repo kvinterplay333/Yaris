@@ -12,11 +12,13 @@ public final class WorldModels {
             pose.pushPose();
             try {
                 pose.translate(mc.player.getX()-camera.x,mc.player.getY()-camera.y,mc.player.getZ()-camera.z);
-                var consumer=context.consumers().getBuffer(RenderTypes.lines());
+                var consumer=context.consumers().getBuffer(RenderTypes.debugQuads());
                 ModelScene.render((ax,ay,az,bx,by,bz,cx,cy,cz,nx,ny,nz)->{
-                    edge(consumer,pose.last(),ax,ay,az,bx,by,bz);
-                    edge(consumer,pose.last(),bx,by,bz,cx,cy,cz);
-                    edge(consumer,pose.last(),cx,cy,cz,ax,ay,az);
+                    int shade=(int)(150+85*Math.abs(ny));
+                    consumer.addVertex(pose.last(),ax,ay,az).setColor(shade,90,255,255);
+                    consumer.addVertex(pose.last(),bx,by,bz).setColor(shade,90,255,255);
+                    consumer.addVertex(pose.last(),cx,cy,cz).setColor(shade,90,255,255);
+                    consumer.addVertex(pose.last(),cx,cy,cz).setColor(shade,90,255,255);
                 });
             } finally { pose.popPose(); }
         });
