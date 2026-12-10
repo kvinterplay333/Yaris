@@ -20,10 +20,11 @@ public final class YarisClient implements ClientModInitializer {
         Runtime.getRuntime().addShutdownHook(new Thread(AUDIO::close));
     }
     public static List<String> songs() throws IOException { return LocalAssets.list(ROOT.resolve("Sounds"),Set.of(".wav",".mp3",".ogg")); }
-    public static List<String> models() throws IOException { return LocalAssets.list(ROOT.resolve("Models"),Set.of(".obj")); }
+    public static List<String> models() throws IOException { return LocalAssets.list(ROOT.resolve("Models"),Set.of(".obj",".glb")); }
     public static void save() throws IOException { settings.save(ROOT.resolve("config.json")); }
     public static void loadModel(String name) throws IOException {
-        mesh=ObjMesh.load(LocalAssets.resolve(ROOT.resolve("Models"),name));
+        Path file=LocalAssets.resolve(ROOT.resolve("Models"),name);
+        mesh=name.toLowerCase(java.util.Locale.ROOT).endsWith(".glb")?GlbMesh.load(file):ObjMesh.load(file);
         settings.model=name;
     }
     public static void playSelected() throws IOException {
