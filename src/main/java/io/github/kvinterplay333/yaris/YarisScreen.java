@@ -30,6 +30,12 @@ public final class YarisScreen extends Screen {
             button("Speed: "+s.speed,2,()->s.speed=s.speed>=3?.25f:s.speed+.25f);
             button("Lifetime: "+s.lifetime,3,()->s.lifetime=s.lifetime>=10?1:s.lifetime+1);
             button("Sensitivity: "+Math.round(s.sensitivity*100)+"%",4,()->s.sensitivity=s.sensitivity>=.99f?.1f:Math.min(1,s.sensitivity+.1f));
+            button("Wireframe: "+s.wireframe,5,()->s.wireframe=!s.wireframe);
+            button("Model color: #"+String.format("%06X",s.modelColor&0xFFFFFF),6,()->{
+                int[] colors={0xB464FF,0xFFFFFF,0xFF4040,0x40FF80,0x409FFF,0xFFD040};
+                int i=0;while(i<colors.length&&colors[i]!=s.modelColor)i++;
+                s.modelColor=colors[(i+1)%colors.length];
+            });
             button("Back",10,()->page=0);return;
         }
         button("Yaris: "+s.enabled,0,()->run(YarisClient::toggle));
