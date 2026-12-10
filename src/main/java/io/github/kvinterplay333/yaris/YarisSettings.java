@@ -17,11 +17,28 @@ public final class YarisSettings {
         try(var reader=Files.newBufferedReader(path)) {
             var s=JSON.fromJson(reader,YarisSettings.class);
             if(s==null) throw new IOException("Empty config");
+            s.validate();
             return s;
         } catch(com.google.gson.JsonParseException e) { throw new IOException("Invalid config",e); }
     }
+    private static float clamp(float x,float min,float max,float fallback){return Float.isFinite(x)?Math.max(min,Math.min(max,x)):fallback;}
+    public void validate(){
+        intensity=clamp(intensity,0,1,.5f);speed=clamp(speed,.1f,5,1);volume=clamp(volume,0,1,.7f);
+        modelScale=clamp(modelScale,.05f,10,1);radius=clamp(radius,.1f,50,5);lifetime=clamp(lifetime,.1f,30,3);sensitivity=clamp(sensitivity,0,1,.5f);
+        modelCount=Math.max(1,Math.min(128,modelCount));
+        if(song==null)song="";if(model==null)model="";
+        if(modelMode==null||!Set.of("floating","orbit","particles").contains(modelMode))modelMode="floating";
+        if(targets==null)targets=new HashSet<>(Set.of("mobs"));
+        targets.retainAll(Set.of("world","blocks","mobs","players","items","camera","hand","hud"));
+    }
     public void save(Path path) throws IOException {
         Files.createDirectories(path.getParent());
-        try(var writer=Files.newBufferedWriter(path)) { JSON.toJson(this,writer); }
+        validate();
+        Path temp=Files.createTempFile(path.getParent(),"yaris-",".tmp");
+        try {
+            try(var writer=Files.newBufferedWriter(temp)) { JSON.toJson(this,writer); }
+            try { Files.move(temp,path,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE); }
+            catch(AtomicMoveNotSupportedException e){Files.move(temp,path,StandardCopyOption.REPLACE_EXISTING);}
+        } finally {Files.deleteIfExists(temp);}
     }
 }
