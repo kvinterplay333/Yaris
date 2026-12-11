@@ -4,8 +4,25 @@ import java.nio.file.*;
 import java.io.*;
 public final class AudioEngine implements AutoCloseable {
     private volatile float bass;
+    private record Beat(long time,float strength){}
+    private volatile Beat beat=new Beat(0,0);
+    private float beatAverage,previousBass;
+    private synchronized void updateBeat(float value){
+        if(!active()||paused)return;
+        long now=System.nanoTime();
+        beatAverage+=.045f*(value-beatAverage);
+        if(now-beat.time()>145_000_000L && value>.10f && value>beatAverage*1.14f+.025f && value-previousBass>.018f){beat=new Beat(now,Math.min(1,.35f+value*.85f));}
+        previousBass=value;
+    }
+    public float bounce(float speed){
+        if(paused||!playing)return 0;
+        var b=beat;
+        double age=(System.nanoTime()-b.time())/1e9*Math.max(.25f,speed);
+        if(b.time()==0||age<0||age>.48)return 0;
+        return (float)(b.strength()*Math.exp(-age*7)*Math.cos(age*2*Math.PI/.29));
+    }
     private volatile boolean paused;
-    public synchronized void pause(boolean value){paused=value; if(value)bass=0; var line=output; if(line!=null&&line.isOpen()){if(value)line.stop();else line.start();}notifyAll();}
+    public synchronized void pause(boolean value){paused=value; if(value){bass=0;beat=new Beat(0,0);beatAverage=previousBass=0;} var line=output; if(line!=null&&line.isOpen()){if(value)line.stop();else line.start();}notifyAll();}
     private synchronized boolean awaitResume() throws InterruptedException {while(active()&&paused)wait();return active();}
     private volatile boolean playing;
     private volatile Thread worker;
@@ -66,6 +83,7 @@ public final class AudioEngine implements AutoCloseable {
                                     buf[i]=(byte)scaled; buf[i+1]=(byte)(scaled>>8);
                                 }
                                 bass=(float)Math.min(1,Math.sqrt(sum/Math.max(1,n/2))*4);
+                                updateBeat(bass);
                                 line.write(buf,0,n);
                             }
                             if(awaitResume()) line.drain();
@@ -85,6 +103,7 @@ public final class AudioEngine implements AutoCloseable {
             worker=null;
         }
         bass=0;
+        beat=new Beat(0,0);beatAverage=previousBass=0;
         notifyAll();
     }
 }
