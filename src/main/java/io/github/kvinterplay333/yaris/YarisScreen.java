@@ -27,7 +27,7 @@ public final class YarisScreen extends Screen {
             case "Цели эффектов"->"Выбор объектов для кача и жмыха";
             case "Кач"->"Покачивание под музыку";
             case "Жмых"->"Шире и ниже при ударе баса";
-            case "Интенсивность"->"Сила визуальных эффектов";
+            case "Насыщенность"->"Сила жмыха и кача: нажми на шкалу (0–5)";
             case "Повтор"->"Повторять выбранную музыку";
             case "Громкость"->"Громкость музыки";
             case "Размер"->"Масштаб 3D-моделей";
@@ -98,7 +98,7 @@ public final class YarisScreen extends Screen {
         button("Модель: "+s.model,2,()->run(()->{String n=next(YarisClient.models(),s.model);if(!n.isEmpty())YarisClient.loadModel(n);}));
         button("Цели эффектов",3,()->page=1);
         button("Кач: "+s.shake,4,()->s.shake=!s.shake);
-        button("Интенсивность: "+Math.round(s.intensity*100)+"%",5,()->s.intensity=s.intensity>=.99f?.1f:Math.min(1,s.intensity+.1f));
+        button("Насыщенность: "+String.format(java.util.Locale.ROOT,"%.1f",s.intensity),5,()->{});
         button("Повтор: "+s.loop,6,()->{s.loop=!s.loop;if(s.enabled)run(YarisClient::playSelected);});
         button("Громкость: "+Math.round(s.volume*100)+"%",7,()->{s.volume=s.volume>=.99f?0:Math.min(1,s.volume+.1f);if(s.enabled)run(YarisClient::playSelected);});
         button("Жмых: "+s.squash,8,()->s.squash=!s.squash);
@@ -122,6 +122,7 @@ public final class YarisScreen extends Screen {
             if(hover)help=hint(tile.label());
             graphics.fill(left+12,y,right-12,y+tileHeight()-2,hover?0xFF50356A:0xFF292237);
             graphics.fill(left+12,y,left+14,y+tileHeight()-2,hover?0xFFE0BCFF:0xFF7951A8);
+            if(page==0&&tile.row()==5){int start=left+14;int end=start+Math.round((right-left-26)*YarisClient.settings.intensity/5f);graphics.fill(start,y,Math.max(start,end),y+tileHeight()-2,0xFF684096);}
             graphics.drawString(font,font.plainSubstrByWidth(tile.label(),right-left-40),left+20,y+Math.max(0,(tileHeight()-10)/2),0xFFF2E9FF);
         }
         graphics.drawCenteredString(font,font.plainSubstrByWidth(help,Math.max(1,width-12)),width/2,height-20,0xFFE0BCFF);
@@ -130,7 +131,7 @@ public final class YarisScreen extends Screen {
     }
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean doubleClick){
         if(event.button()==0&&event.x()>=width/2-113&&event.x()<width/2+113){
-            for(Tile tile:List.copyOf(tiles)){int y=tileY(tile.row());if(event.y()>=y&&event.y()<y+tileHeight()-2){try{tile.action().run();YarisClient.save();}catch(Exception e){status=String.valueOf(e.getMessage());}init();return true;}}
+            for(Tile tile:List.copyOf(tiles)){int y=tileY(tile.row());if(event.y()>=y&&event.y()<y+tileHeight()-2){try{if(page==0&&tile.row()==5){double fraction=(event.x()-(width/2-113))/225.0;YarisClient.settings.intensity=Math.round(Math.max(0,Math.min(1,fraction))*50)/10f;}else tile.action().run();YarisClient.save();}catch(Exception e){status=String.valueOf(e.getMessage());}init();return true;}}
         }
         return super.mouseClicked(event,doubleClick);
     }
