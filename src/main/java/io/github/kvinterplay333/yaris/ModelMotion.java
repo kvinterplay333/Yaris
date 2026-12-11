@@ -8,7 +8,7 @@ public final class ModelMotion {
     public List<Instance> sample(double time,float bass,YarisSettings s) {
         int count=Math.max(0,Math.min(128,s.modelCount));
         double radius=Math.max(0,Math.min(64,s.radius));
-        float scale=Math.max(.01f,Math.min(10,s.modelScale))*(1+bass*.5f);
+        float scale=Math.max(.01f,Math.min(10,s.modelScale))*("yaris".equals(s.effectMode)?1:1+bass*.5f);
         var out=new ArrayList<Instance>();
         if("particles".equals(s.modelMode)) {
             boolean hit=bass>=s.sensitivity;
