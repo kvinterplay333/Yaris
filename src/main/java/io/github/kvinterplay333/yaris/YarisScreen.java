@@ -17,6 +17,7 @@ public final class YarisScreen extends Screen {
     }
     private static String targetName(String t){return switch(t){case "world"->"Весь мир";case "blocks"->"Блоки";case "mobs"->"Мобы";case "players"->"Игроки";case "items"->"Предметы";case "camera"->"Камера";case "hand"->"Рука";case "hud"->"Интерфейс";default->t;};}
     private static String modeName(String t){return switch(t){case "floating"->"Парение";case "orbit"->"Орбита";case "particles"->"Частицы";default->t;};}
+    private static String effectName(String mode){return switch(mode){case "bounce"->"Пружина";case "stretch"->"Растяжение";case "pulse"->"Пульсация";case "twist"->"Скручивание";default->"Классический";};}
     private static String hint(String label){
         String key=label.split(":",2)[0];
         return switch(key){
@@ -39,6 +40,15 @@ public final class YarisScreen extends Screen {
             case "Режим моделей"->"Парение, орбита или частицы";
             case "Количество моделей"->"Число отображаемых моделей";
             case "Настройки моделей"->"Размер, радиус и другие параметры";
+            case "Эффекты"->"Режим жмыха и настройка баса";
+            case "Режим эффекта"->"Форма деформации объектов";
+            case "Усиление баса"->"Усиливает реакцию на тихие удары";
+            case "Порог баса"->"Игнорировать слабые звуки";
+            case "Ширина"->"Сила растяжения по ширине";
+            case "Высота"->"Сила изменения высоты";
+            case "Наклон"->"Амплитуда кача в градусах";
+            case "Все цели"->"Включить или выключить все цели";
+            case "Сброс эффектов"->"Вернуть исходные параметры жмыха";
             case "Назад"->"Вернуться в главное меню";
             default->"Включить или выключить эффект для этой цели";
         };
@@ -52,7 +62,20 @@ public final class YarisScreen extends Screen {
         if(page==1){
             String[] targets={"world","blocks","mobs","players","items","camera","hand","hud"};
             for(int i=0;i<targets.length;i++){String t=targets[i];button(targetName(t)+": "+s.targets.contains(t),i,()->{if(!s.targets.remove(t))s.targets.add(t);});}
+            button("Все цели",8,()->{if(s.targets.size()==targets.length)s.targets.clear();else s.targets.addAll(Arrays.asList(targets));});
+            button("Эффекты",9,()->page=3);
             button("Назад",10,()->page=0);return;
+        }
+        if(page==3){
+            button("Режим эффекта: "+effectName(s.effectMode),0,()->s.effectMode=next(List.of("classic","bounce","stretch","pulse","twist"),s.effectMode));
+            button("Усиление баса: "+String.format("%.2f",s.bassGain),1,()->s.bassGain=s.bassGain>=4?.25f:s.bassGain+.25f);
+            button("Порог баса: "+Math.round(s.bassFloor*100)+"%",2,()->s.bassFloor=s.bassFloor>=.79f?0:Math.min(.8f,s.bassFloor+.05f));
+            button("Ширина: "+Math.round(s.widthStrength*100)+"%",3,()->s.widthStrength=s.widthStrength>=1.49f?0:Math.min(1.5f,s.widthStrength+.1f));
+            button("Высота: "+Math.round(s.heightStrength*100)+"%",4,()->s.heightStrength=s.heightStrength>=.89f?0:Math.min(.9f,s.heightStrength+.1f));
+            button("Наклон: "+Math.round(s.rollStrength)+"°",5,()->s.rollStrength=s.rollStrength>=30?0:Math.min(30,s.rollStrength+3));
+            button("Скорость: "+s.speed,6,()->s.speed=s.speed>=3?.25f:s.speed+.25f);
+            button("Сброс эффектов",8,()->{s.effectMode="classic";s.bassGain=1;s.bassFloor=0;s.widthStrength=.65f;s.heightStrength=.55f;s.rollStrength=3;s.speed=1;});
+            button("Назад",10,()->page=1);return;
         }
         if(page==2){
             button("Размер: "+s.modelScale,0,()->s.modelScale=s.modelScale>=3?.25f:s.modelScale+.25f);
@@ -88,7 +111,7 @@ public final class YarisScreen extends Screen {
         graphics.fill(left,5,right,height-5,0xFF171320);
         graphics.fill(left,5,right,7,0xFFB464FF);
         graphics.drawString(font,"Y A R I S",left+12,14,0xFFE0BCFF);
-        graphics.drawString(font,page==0?"УПРАВЛЕНИЕ":page==1?"ЦЕЛИ":"МОДЕЛИ",right-60,14,0xFF9C90AD);
+        graphics.drawString(font,page==0?"УПРАВЛЕНИЕ":page==1?"ЦЕЛИ":page==3?"ЭФФЕКТЫ":"МОДЕЛИ",right-60,14,0xFF9C90AD);
         graphics.fill(left+12,30,right-12,34,0xFF30253E);
         graphics.fill(left+12,30,left+12+(int)((right-left-24)*Math.max(0,Math.min(1,YarisClient.AUDIO.bass()))),34,0xFFB464FF);
         String help="Наведи курсор на настройку";
