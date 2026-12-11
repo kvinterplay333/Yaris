@@ -2,9 +2,19 @@ package io.github.kvinterplay333.yaris;
 public final class VisualMotion {
     public record Transform(float x,float y,float z,float yaw,float scaleX,float scaleY,float scaleZ) {}
     public static Transform sample(double seconds,float bass,float intensity,float speed,boolean shake,boolean squash,int index) {
-        double phase=seconds*speed*8+index*1.618;
-        float a=Math.max(0,Math.min(1,bass))*Math.max(0,Math.min(1,intensity));
-        float wave=(float)Math.sin(phase)*a;
-        return new Transform(0,0,0,shake?wave*3:0,squash?1+a*.65f:1,squash?1-a*.55f:1,squash?1+a*.65f:1);
+        var s=YarisClient.settings;
+        float a=Math.max(0,Math.min(1,(bass-s.bassFloor)*s.bassGain))*Math.max(0,Math.min(1,intensity));
+        float wave=(float)Math.sin(seconds*speed*8+index*1.618)*a;
+        float x=1,y=1,z=1,roll=shake?wave*s.rollStrength:0;
+        if(squash){
+            switch(s.effectMode){
+                case "bounce" -> {float b=wave;x=z=1+b*s.widthStrength*.6f;y=1-b*s.heightStrength;}
+                case "stretch" -> {x=z=1-a*s.heightStrength;y=1+a*s.widthStrength;}
+                case "pulse" -> {x=y=z=1+a*s.widthStrength;}
+                case "twist" -> {x=1+a*s.widthStrength;z=1-a*s.heightStrength;y=1-a*s.heightStrength*.5f;roll+=wave*s.rollStrength;}
+                default -> {x=z=1+a*s.widthStrength;y=1-a*s.heightStrength;}
+            }
+        }
+        return new Transform(0,0,0,roll,Math.max(.1f,x),Math.max(.1f,y),Math.max(.1f,z));
     }
 }
