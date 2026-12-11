@@ -30,7 +30,7 @@ public final class YarisSettings {
         if(effectMode==null||!Set.of("classic","bounce","stretch","pulse","twist","yaris").contains(effectMode))effectMode="classic";
         bassGain=clamp(bassGain,.25f,4,1);bassFloor=clamp(bassFloor,0,.8f,0);
         widthStrength=clamp(widthStrength,0,1.5f,.65f);heightStrength=clamp(heightStrength,0,.9f,.55f);rollStrength=clamp(rollStrength,0,30,3);
-        intensity=clamp(intensity,0,1,.5f);speed=clamp(speed,.1f,5,1);volume=clamp(volume,0,1,.7f);
+        intensity=clamp(intensity,0,5,.5f);speed=clamp(speed,.1f,5,1);volume=clamp(volume,0,1,.7f);
         modelScale=clamp(modelScale,.05f,10,1);radius=clamp(radius,.1f,50,5);lifetime=clamp(lifetime,.1f,30,3);sensitivity=clamp(sensitivity,0,1,.5f);
         modelCount=Math.max(1,Math.min(128,modelCount));
         if(song==null)song="";if(model==null)model="";
