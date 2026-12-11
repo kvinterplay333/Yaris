@@ -27,7 +27,7 @@ public final class YarisSettings {
     }
     private static float clamp(float x,float min,float max,float fallback){return Float.isFinite(x)?Math.max(min,Math.min(max,x)):fallback;}
     public void validate(){
-        if(effectMode==null||!Set.of("classic","bounce","stretch","pulse","twist").contains(effectMode))effectMode="classic";
+        if(effectMode==null||!Set.of("classic","bounce","stretch","pulse","twist","yaris").contains(effectMode))effectMode="classic";
         bassGain=clamp(bassGain,.25f,4,1);bassFloor=clamp(bassFloor,0,.8f,0);
         widthStrength=clamp(widthStrength,0,1.5f,.65f);heightStrength=clamp(heightStrength,0,.9f,.55f);rollStrength=clamp(rollStrength,0,30,3);
         intensity=clamp(intensity,0,1,.5f);speed=clamp(speed,.1f,5,1);volume=clamp(volume,0,1,.7f);
