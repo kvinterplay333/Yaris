@@ -1,21 +1,28 @@
 package io.github.kvinterplay333.yaris.mixin;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import io.github.kvinterplay333.yaris.*;
-import net.minecraft.client.renderer.entity.LivingEntityRenderer;
-import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
-import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.state.*;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.state.CameraRenderState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-@Mixin(LivingEntityRenderer.class)
+import org.spongepowered.asm.mixin.injection.Redirect;
+@Mixin(EntityRenderDispatcher.class)
 public abstract class LivingEntityRendererMixin {
-    @Inject(method="submit",at=@At(value="INVOKE",target="Lcom/mojang/blaze3d/vertex/PoseStack;pushPose()V",shift=At.Shift.AFTER,ordinal=0),require=0)
-    private void yarisScale(LivingEntityRenderState state,PoseStack pose,net.minecraft.client.renderer.SubmitNodeCollector collector,net.minecraft.client.renderer.state.CameraRenderState camera,CallbackInfo ci) {
-        var s=YarisClient.settings;
-        if(!s.enabled||s.targets==null||!s.targets.contains(state instanceof AvatarRenderState?"players":"mobs")) return;
-        var t=VisualMotion.sample(System.nanoTime()/1e9,YarisClient.AUDIO.bass(),s.intensity,s.speed,s.shake,s.squash,0);
-        pose.translate(t.x(),t.y(),t.z());
-        pose.scale(t.scaleX(),t.scaleY(),t.scaleZ());
-    }
+ @Redirect(method="submit",at=@At(value="INVOKE",target="Lnet/minecraft/client/renderer/entity/EntityRenderer;submit(Lnet/minecraft/client/renderer/entity/state/EntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V"),require=0)
+ private <S extends EntityRenderState> void yarisSubmit(EntityRenderer<?,S> renderer,S state,PoseStack pose,SubmitNodeCollector collector,CameraRenderState camera){
+  var s=YarisClient.settings;
+  String target=state instanceof AvatarRenderState?"players":state instanceof LivingEntityRenderState?"mobs":state instanceof ItemEntityRenderState?"items":"";
+  if(!s.enabled||!s.targets.contains(target)){renderer.submit(state,pose,collector,camera);return;}
+  var t=VisualMotion.sample(System.nanoTime()/1e9,YarisClient.AUDIO.bass(),s.intensity,s.speed,s.shake,s.squash,0);
+  pose.pushPose();
+  try{
+   pose.mulPose(Axis.ZP.rotationDegrees(t.yaw()));
+   pose.scale(t.scaleX(),t.scaleY(),t.scaleZ());
+   renderer.submit(state,pose,collector,camera);
+  }finally{pose.popPose();}
+ }
 }
