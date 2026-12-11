@@ -3,14 +3,10 @@
   "package": "io.github.kvinterplay333.yaris.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "CameraMixin",
     "KeyboardMixin",
     "LivingEntityRendererMixin",
     "ItemInHandRendererMixin",
-    "ItemEntityRendererMixin",
     "HudMixin",
-    "BlockEntityRenderDispatcherMixin",
-    "TerrainMixin",
     "ProjectionMixin"
   ],
   "injectors": {
