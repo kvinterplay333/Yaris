@@ -15,6 +15,31 @@ public final class AudioEngine implements AutoCloseable {
     private volatile SourceDataLine output;
     public float bass() { return paused?0:bass; }
     public boolean playing() { return playing; }
+    private static boolean mp3(Path p){return p.getFileName().toString().toLowerCase(java.util.Locale.ROOT).endsWith(".mp3");}
+    private static AudioInputStream open(Path p) throws Exception {
+        return mp3(p)?new javazoom.spi.mpeg.sampled.file.MpegAudioFileReader().getAudioInputStream(p.toFile()):AudioSystem.getAudioInputStream(p.toFile());
+    }
+    private static AudioInputStream decode(Path p,AudioFormat f,AudioInputStream input){
+        return mp3(p)?new javazoom.spi.mpeg.sampled.convert.MpegFormatConversionProvider().getAudioInputStream(f,input):AudioSystem.getAudioInputStream(f,input);
+    }
+    private static SourceDataLine openOutput(AudioFormat f) throws LineUnavailableException {
+        var info=new DataLine.Info(SourceDataLine.class,f);
+        try {
+            var line=AudioSystem.getSourceDataLine(f);
+            try{line.open(f,Math.max(f.getFrameSize()*256,(int)(f.getFrameRate()*f.getFrameSize()/10)));return line;}
+            catch(Exception e){line.close();}
+        }catch(Exception e){System.err.println("[Yaris] Default audio output: "+e);}
+        for(var m:AudioSystem.getMixerInfo()){
+            try{
+                var mixer=AudioSystem.getMixer(m);
+                if(!mixer.isLineSupported(info))continue;
+                var line=(SourceDataLine)mixer.getLine(info);
+                try{line.open(f);System.out.println("[Yaris] Audio output: "+m.getName());return line;}
+                catch(Exception e){line.close();}
+            }catch(Exception e){System.err.println("[Yaris] Audio mixer "+m.getName()+": "+e);}
+        }
+        throw new LineUnavailableException("No available PCM playback device");
+    }
     public synchronized void play(Path file, boolean loop, float volume) {
         close();
         playing = true;
@@ -22,13 +47,12 @@ public final class AudioEngine implements AutoCloseable {
         worker = new Thread(() -> {
             try {
                 do {
-                    try (AudioInputStream input = AudioSystem.getAudioInputStream(file.toFile())) {
-                        AudioFormat f = new AudioFormat(AudioFormat.Encoding.PCM_SIGNED, input.getFormat().getSampleRate(), 16, 1, 2, input.getFormat().getSampleRate(), false);
-                        try (AudioInputStream pcm = AudioSystem.getAudioInputStream(f,input); SourceDataLine line = AudioSystem.getSourceDataLine(f)) {
-                            line.open(f);
+                    try (AudioInputStream input = open(file)) {
+                        AudioFormat f = new AudioFormat(AudioFormat.Encoding.PCM_SIGNED, input.getFormat().getSampleRate(), 16, input.getFormat().getChannels(), 2*input.getFormat().getChannels(), input.getFormat().getSampleRate(), false);
+                        try (AudioInputStream pcm = decode(file,f,input); SourceDataLine line = openOutput(f)) {
                             if(!active())return;
                             synchronized(this){if(!active())return;output=line;if(!paused)line.start();}
-                            byte[] buf = new byte[2048];
+                            byte[] buf = new byte[512*f.getFrameSize()];
                             double low = 0;
                             double alpha = 1-Math.exp(-2*Math.PI*150/f.getSampleRate());
                             int n;
