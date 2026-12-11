@@ -3,13 +3,13 @@ public final class VisualMotion {
     public record Transform(float x,float y,float z,float yaw,float scaleX,float scaleY,float scaleZ) {}
     public static Transform sample(double seconds,float bass,float intensity,float speed,boolean shake,boolean squash,int index) {
         var s=YarisClient.settings;
-        float a=Math.max(0,Math.min(1,(bass-s.bassFloor)*s.bassGain))*Math.max(0,Math.min(1,intensity));
+        float a=Math.max(0,Math.min(1,(bass-s.bassFloor)*s.bassGain))*Math.max(0,Math.min(5,intensity));
         float wave=(float)Math.sin(seconds*speed*8+index*1.618)*a;
         float x=1,y=1,z=1,roll=shake?wave*s.rollStrength:0;
         if(squash){
             switch(s.effectMode){
                 case "yaris" -> {
-                    float beat=YarisClient.AUDIO.bounce(speed)*Math.max(0,Math.min(1,intensity))*Math.min(2,s.bassGain);
+                    float beat=YarisClient.AUDIO.bounce(speed)*Math.max(0,Math.min(5,intensity))*Math.min(2,s.bassGain);
                     x=z=1+beat*s.widthStrength*1.35f;
                     y=1-beat*s.heightStrength*1.25f;
                     roll=shake?beat*s.rollStrength*.6f:0;
@@ -21,6 +21,6 @@ public final class VisualMotion {
                 default -> {x=z=1+a*s.widthStrength;y=1-a*s.heightStrength;}
             }
         }
-        return new Transform(0,0,0,roll,Math.max(.1f,x),Math.max(.1f,y),Math.max(.1f,z));
+        return new Transform(0,0,0,Math.max(-60,Math.min(60,roll)),Math.max(.1f,Math.min(8,x)),Math.max(.1f,Math.min(8,y)),Math.max(.1f,Math.min(8,z)));
     }
 }
