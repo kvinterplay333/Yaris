@@ -17,7 +17,7 @@ public final class YarisScreen extends Screen {
     }
     private static String targetName(String t){return switch(t){case "world"->"Весь мир";case "blocks"->"Блоки";case "mobs"->"Мобы";case "players"->"Игроки";case "items"->"Предметы";case "camera"->"Камера";case "hand"->"Рука";case "hud"->"Интерфейс";default->t;};}
     private static String modeName(String t){return switch(t){case "floating"->"Парение";case "orbit"->"Орбита";case "particles"->"Частицы";default->t;};}
-    private static String effectName(String mode){return switch(mode){case "bounce"->"Пружина";case "stretch"->"Растяжение";case "pulse"->"Пульсация";case "twist"->"Скручивание";default->"Классический";};}
+    private static String effectName(String mode){return switch(mode){case "yaris"->"Bouncy Yaris";case "bounce"->"Пружина";case "stretch"->"Растяжение";case "pulse"->"Пульсация";case "twist"->"Скручивание";default->"Классический";};}
     private static String hint(String label){
         String key=label.split(":",2)[0];
         return switch(key){
@@ -48,6 +48,7 @@ public final class YarisScreen extends Screen {
             case "Высота"->"Сила изменения высоты";
             case "Наклон"->"Амплитуда кача в градусах";
             case "Все цели"->"Включить или выключить все цели";
+            case "Пресет Bouncy Yaris"->"Резкий жмых и упругий отскок под бит";
             case "Сброс эффектов"->"Вернуть исходные параметры жмыха";
             case "Назад"->"Вернуться в главное меню";
             default->"Включить или выключить эффект для этой цели";
@@ -67,13 +68,14 @@ public final class YarisScreen extends Screen {
             button("Назад",10,()->page=0);return;
         }
         if(page==3){
-            button("Режим эффекта: "+effectName(s.effectMode),0,()->s.effectMode=next(List.of("classic","bounce","stretch","pulse","twist"),s.effectMode));
+            button("Режим эффекта: "+effectName(s.effectMode),0,()->s.effectMode=next(List.of("classic","bounce","stretch","pulse","twist","yaris"),s.effectMode));
             button("Усиление баса: "+String.format("%.2f",s.bassGain),1,()->s.bassGain=s.bassGain>=4?.25f:s.bassGain+.25f);
             button("Порог баса: "+Math.round(s.bassFloor*100)+"%",2,()->s.bassFloor=s.bassFloor>=.79f?0:Math.min(.8f,s.bassFloor+.05f));
             button("Ширина: "+Math.round(s.widthStrength*100)+"%",3,()->s.widthStrength=s.widthStrength>=1.49f?0:Math.min(1.5f,s.widthStrength+.1f));
             button("Высота: "+Math.round(s.heightStrength*100)+"%",4,()->s.heightStrength=s.heightStrength>=.89f?0:Math.min(.9f,s.heightStrength+.1f));
             button("Наклон: "+Math.round(s.rollStrength)+"°",5,()->s.rollStrength=s.rollStrength>=30?0:Math.min(30,s.rollStrength+3));
             button("Скорость: "+s.speed,6,()->s.speed=s.speed>=3?.25f:s.speed+.25f);
+            button("Пресет Bouncy Yaris",7,()->{s.effectMode="yaris";s.squash=true;s.shake=true;s.intensity=.85f;s.bassGain=1.25f;s.bassFloor=0;s.widthStrength=.85f;s.heightStrength=.65f;s.rollStrength=3;s.speed=1;});
             button("Сброс эффектов",8,()->{s.effectMode="classic";s.bassGain=1;s.bassFloor=0;s.widthStrength=.65f;s.heightStrength=.55f;s.rollStrength=3;s.speed=1;});
             button("Назад",10,()->page=1);return;
         }
