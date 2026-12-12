@@ -8,6 +8,7 @@ public final class YarisSettings {
     private static final Gson JSON=new GsonBuilder().setPrettyPrinting().create();
     public boolean enabled=false, shake=true, squash=true, loop=true;
     public float intensity=.5f, speed=1, volume=.7f;
+    public float saturation=1;
     public String effectMode="classic";
     public float bassGain=1, bassFloor=0, widthStrength=.65f, heightStrength=.55f, rollStrength=3;
     public String song="", model="", modelMode="floating";
@@ -30,7 +31,7 @@ public final class YarisSettings {
         if(effectMode==null||!Set.of("classic","bounce","stretch","pulse","twist","yaris").contains(effectMode))effectMode="classic";
         bassGain=clamp(bassGain,.25f,4,1);bassFloor=clamp(bassFloor,0,.8f,0);
         widthStrength=clamp(widthStrength,0,1.5f,.65f);heightStrength=clamp(heightStrength,0,.9f,.55f);rollStrength=clamp(rollStrength,0,30,3);
-        intensity=clamp(intensity,0,5,.5f);speed=clamp(speed,.1f,5,1);volume=clamp(volume,0,1,.7f);
+        saturation=clamp(saturation,0,5,1);intensity=clamp(intensity,0,1,.5f);speed=clamp(speed,.1f,5,1);volume=clamp(volume,0,1,.7f);
         modelScale=clamp(modelScale,.05f,10,1);radius=clamp(radius,.1f,50,5);lifetime=clamp(lifetime,.1f,30,3);sensitivity=clamp(sensitivity,0,1,.5f);
         modelCount=Math.max(1,Math.min(128,modelCount));
         if(song==null)song="";if(model==null)model="";
