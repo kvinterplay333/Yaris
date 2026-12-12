@@ -24,3 +24,34 @@ dependencies {
 }
 
 dependencies { modImplementation 'net.fabricmc.fabric-api:fabric-api:0.141.4+1.21.11' }
+
+
+// Generate fixed uniform variants; Minecraft caches post chains by identifier.
+def saturationAssets = layout.buildDirectory.dir('generated/yarisSaturation')
+tasks.register('generateYarisSaturation') {
+    outputs.dir(saturationAssets)
+    doLast {
+        def dir = new File(saturationAssets.get().asFile, 'assets/yaris/post_effect')
+        dir.mkdirs()
+        (0..50).findAll { it != 10 }.each { level ->
+            double sat = level / 10.0d
+            def weights = [0.2126d, 0.7152d, 0.0722d]
+            def matrix = (0..2).collect { row ->
+                [name: ['RedMatrix','GreenMatrix','BlueMatrix'][row], type: 'vec3',
+                 value: (0..2).collect { col -> (1-sat)*weights[col]+(row==col?sat:0d) }]
+            }
+            def effect = [targets:[swap:[:]],passes:[
+                [vertex_shader:'minecraft:core/screenquad',fragment_shader:'minecraft:post/color_convolve',
+                 inputs:[[sampler_name:'In',target:'minecraft:main']],output:'swap',uniforms:[ColorConfig:matrix]],
+                [vertex_shader:'minecraft:core/screenquad',fragment_shader:'minecraft:post/blit',
+                 inputs:[[sampler_name:'In',target:'swap']],output:'minecraft:main',
+                 uniforms:[BlitConfig:[[name:'ColorModulate',type:'vec4',value:[1,1,1,1]]]]]
+            ]]
+            new File(dir,"saturation_${level}.json").text = groovy.json.JsonOutput.toJson(effect)
+        }
+    }
+}
+tasks.named('processResources') {
+    dependsOn tasks.named('generateYarisSaturation')
+    from(saturationAssets)
+}
