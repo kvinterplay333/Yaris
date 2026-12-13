@@ -7,6 +7,42 @@ public final class YarisScreen extends Screen {
     private final Screen parent;
     private String status="";
     private int page=0;
+    private static final java.util.concurrent.atomic.AtomicBoolean ANALYZING=new java.util.concurrent.atomic.AtomicBoolean();
+    private void analyzeTrack(String named){
+        if(!ANALYZING.compareAndSet(false,true)){status="Анализ уже выполняется";return;}
+        try{
+            var s=YarisClient.settings;
+            String song=s.song;
+            var songs=YarisClient.songs();
+            if(!named.isEmpty()&&!named.equals(TrackPreset.detect(song))){
+                song=songs.stream().filter(n->named.equals(TrackPreset.detect(n))).findFirst().orElseThrow(()->new IllegalStateException("Нет файла песни в Sounds"));
+            }
+            if(song.isBlank())throw new IllegalStateException("Сначала выбери песню");
+            final String selected=song;
+            var file=LocalAssets.resolve(YarisClient.ROOT.resolve("Sounds"),selected);
+            String dealerName=songs.stream().filter(n->TrackPreset.DEALER.equals(TrackPreset.detect(n))).findFirst().orElse("");
+            var dealer=dealerName.isBlank()?null:LocalAssets.resolve(YarisClient.ROOT.resolve("Sounds"),dealerName);
+            var snapshot=new YarisSettings();snapshot.saturation=s.saturation;snapshot.targets=new HashSet<>(s.targets);
+            var mc=net.minecraft.client.Minecraft.getInstance();
+            status="Анализ баса и темпа...";
+            Thread thread=new Thread(()->{
+                try{
+                    var result=TrackAnalyzer.recommend(file,dealer,snapshot);
+                    mc.execute(()->{
+                        try{
+                            var cfg=YarisClient.settings;
+                            cfg.trackPresets.put(selected,result.preset());
+                            if(cfg.song.equals(selected))result.preset().apply(cfg);
+                            YarisClient.save();
+                            status=(result.stats().bpm()>0?"~"+Math.round(result.stats().bpm())+" BPM":"Темп не определён")+"; бас "+Math.round(result.stats().bass90()*100)+"%; "+(result.calibrated()?"Dealer":"без эталона")+"; сохранено";
+                            init();
+                        }catch(Exception e){status=String.valueOf(e.getMessage());}finally{ANALYZING.set(false);}
+                    });
+                }catch(Exception e){mc.execute(()->{status="Ошибка анализа: "+e.getMessage();ANALYZING.set(false);});}
+            },"Yaris track analysis");
+            thread.setDaemon(true);thread.start();
+        }catch(Exception e){status=String.valueOf(e.getMessage());ANALYZING.set(false);}
+    }
     private record Tile(String label,int row,Runnable action){}
     private final List<Tile> tiles=new ArrayList<>();
     private int tileHeight(){return Math.max(10,Math.min(24,(height-64)/12));}
@@ -51,6 +87,7 @@ public final class YarisScreen extends Screen {
             case "Все цели"->"Включить или выключить все цели";
             case "Пресет Bouncy Yaris"->"Резкий жмых и упругий отскок под бит";
             case "Сброс эффектов"->"Вернуть исходные параметры жмыха";
+            case "Автонастройка трека"->"Анализ PCM, баса и темпа; сохранение в config.json";
             case "Пресеты треков"->"Готовые и собственные настройки под музыку";
             case "Автопресет"->"Подбирать пресет при выборе песни";
             case "Сохранить для трека"->"Запомнить эффекты текущей песни в config.json";
@@ -81,20 +118,21 @@ public final class YarisScreen extends Screen {
             button("Высота: "+Math.round(s.heightStrength*100)+"%",4,()->s.heightStrength=s.heightStrength>=.89f?0:Math.min(.9f,s.heightStrength+.1f));
             button("Наклон: "+Math.round(s.rollStrength)+"°",5,()->s.rollStrength=s.rollStrength>=30?0:Math.min(30,s.rollStrength+3));
             button("Скорость: "+s.speed,6,()->s.speed=s.speed>=3?.25f:s.speed+.25f);
-            button("Пресет Bouncy Yaris",7,()->{s.effectMode="yaris";s.squash=true;s.shake=true;s.intensity=.85f;s.bassGain=1.25f;s.bassFloor=0;s.widthStrength=.85f;s.heightStrength=.65f;s.rollStrength=3;s.speed=1;});
+            button("Пресет Bouncy Yaris",7,()->{s.effectMode="yaris";s.squash=true;s.shake=true;s.intensity=.4f;s.bassGain=.75f;s.bassFloor=0;s.widthStrength=.85f;s.heightStrength=.65f;s.rollStrength=0;s.speed=.5f;});
             button("Сброс эффектов",8,()->{s.effectMode="classic";s.bassGain=1;s.bassFloor=0;s.widthStrength=.65f;s.heightStrength=.55f;s.rollStrength=3;s.speed=1;});
             button("Насыщенность мира: "+String.format(java.util.Locale.ROOT,"%.1f",s.saturation),9,()->{});
             button("Назад",10,()->page=1);
             button("Пресеты треков",11,()->page=4);return;
         }
         if(page==4){
-            button("Ты горишь как огонь 2",0,()->TrackPreset.BUILTIN.get(TrackPreset.FIRE).apply(s));
-            button("Иван Золо — Бургер 2 бургер 3",1,()->TrackPreset.BUILTIN.get(TrackPreset.BURGER).apply(s));
+            button("Ты горишь как огонь 2",0,()->analyzeTrack(TrackPreset.FIRE));
+            button("Иван Золо — Бургер 2 бургер 3",1,()->analyzeTrack(TrackPreset.BURGER));
             button("Niko B — Why’s this dealer?",2,()->TrackPreset.BUILTIN.get(TrackPreset.DEALER).apply(s));
             button("Автопресет: "+s.autoTrackPreset,3,()->s.autoTrackPreset=!s.autoTrackPreset);
             button("Сохранить для трека",4,()->run(()->{if(s.song.isBlank())throw new IllegalStateException("Сначала выбери песню");s.trackPresets.put(s.song,TrackPreset.capture(s));}));
             button("Загрузить для трека",5,()->run(()->{var p=s.trackPresets.get(s.song);if(p==null)p=TrackPreset.BUILTIN.get(TrackPreset.detect(s.song));if(p==null)throw new IllegalStateException("Нет пресета для этой песни");p.apply(s);}));
             button("Удалить свой пресет",6,()->s.trackPresets.remove(s.song));
+            button("Автонастройка трека",7,()->analyzeTrack(""));
             button("Назад",10,()->page=3);return;
         }
         if(page==2){
