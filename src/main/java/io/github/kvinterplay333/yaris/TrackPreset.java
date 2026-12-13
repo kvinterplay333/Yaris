@@ -3,9 +3,7 @@ import java.util.*;
 public record TrackPreset(String mode,float intensity,float speed,float gain,float floor,float width,float height,float roll,float saturation,boolean shake,boolean squash,Set<String> targets) {
     public static final String DEALER="Niko B — Why’s this dealer?", FIRE="Ты горишь как огонь 2", BURGER="Иван Золо — Бургер 2 бургер 3";
     public static final Map<String,TrackPreset> BUILTIN=Map.of(
-        DEALER,new TrackPreset("yaris",.4f,.5f,.75f,0,.85f,.65f,0,1,true,true,Set.of("world","mobs","players")),
-        FIRE,new TrackPreset("yaris",.8f,.9f,1.25f,.05f,.75f,.5f,3,1.5f,true,true,Set.of("world","mobs","players")),
-        BURGER,new TrackPreset("yaris",1,1.25f,1.7f,.04f,1.05f,.75f,5,2,true,true,Set.of("world","mobs","players","items"))
+        DEALER,new TrackPreset("yaris",.4f,.5f,.75f,0,.85f,.65f,0,1,true,true,Set.of("world","mobs","players"))
     );
     public static TrackPreset capture(YarisSettings s){
         return new TrackPreset(s.effectMode,s.intensity,s.speed,s.bassGain,s.bassFloor,s.widthStrength,s.heightStrength,s.rollStrength,s.saturation,s.shake,s.squash,new HashSet<>(s.targets));
