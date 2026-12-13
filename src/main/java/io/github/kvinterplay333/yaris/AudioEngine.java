@@ -33,10 +33,10 @@ public final class AudioEngine implements AutoCloseable {
     public float bass() { return paused?0:bass; }
     public boolean playing() { return playing; }
     private static boolean mp3(Path p){return p.getFileName().toString().toLowerCase(java.util.Locale.ROOT).endsWith(".mp3");}
-    private static AudioInputStream open(Path p) throws Exception {
+    static AudioInputStream open(Path p) throws Exception {
         return mp3(p)?new javazoom.spi.mpeg.sampled.file.MpegAudioFileReader().getAudioInputStream(p.toFile()):AudioSystem.getAudioInputStream(p.toFile());
     }
-    private static AudioInputStream decode(Path p,AudioFormat f,AudioInputStream input){
+    static AudioInputStream decode(Path p,AudioFormat f,AudioInputStream input){
         return mp3(p)?new javazoom.spi.mpeg.sampled.convert.MpegFormatConversionProvider().getAudioInputStream(f,input):AudioSystem.getAudioInputStream(f,input);
     }
     private static SourceDataLine openOutput(AudioFormat f) throws LineUnavailableException {
