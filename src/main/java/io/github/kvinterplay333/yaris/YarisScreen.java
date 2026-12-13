@@ -51,6 +51,11 @@ public final class YarisScreen extends Screen {
             case "Все цели"->"Включить или выключить все цели";
             case "Пресет Bouncy Yaris"->"Резкий жмых и упругий отскок под бит";
             case "Сброс эффектов"->"Вернуть исходные параметры жмыха";
+            case "Пресеты треков"->"Готовые и собственные настройки под музыку";
+            case "Автопресет"->"Подбирать пресет при выборе песни";
+            case "Сохранить для трека"->"Запомнить эффекты текущей песни в config.json";
+            case "Загрузить для трека"->"Применить сохранённые настройки песни";
+            case "Удалить свой пресет"->"Удалить настройки песни, оставить заводской пресет";
             case "Назад"->"Вернуться в главное меню";
             default->"Включить или выключить эффект для этой цели";
         };
@@ -79,7 +84,18 @@ public final class YarisScreen extends Screen {
             button("Пресет Bouncy Yaris",7,()->{s.effectMode="yaris";s.squash=true;s.shake=true;s.intensity=.85f;s.bassGain=1.25f;s.bassFloor=0;s.widthStrength=.85f;s.heightStrength=.65f;s.rollStrength=3;s.speed=1;});
             button("Сброс эффектов",8,()->{s.effectMode="classic";s.bassGain=1;s.bassFloor=0;s.widthStrength=.65f;s.heightStrength=.55f;s.rollStrength=3;s.speed=1;});
             button("Насыщенность мира: "+String.format(java.util.Locale.ROOT,"%.1f",s.saturation),9,()->{});
-            button("Назад",10,()->page=1);return;
+            button("Назад",10,()->page=1);
+            button("Пресеты треков",11,()->page=4);return;
+        }
+        if(page==4){
+            button("Ты горишь как огонь 2",0,()->TrackPreset.BUILTIN.get(TrackPreset.FIRE).apply(s));
+            button("Иван Золо — Бургер 2",1,()->TrackPreset.BUILTIN.get(TrackPreset.BURGER2).apply(s));
+            button("Иван Золо — Бургер 3",2,()->TrackPreset.BUILTIN.get(TrackPreset.BURGER3).apply(s));
+            button("Автопресет: "+s.autoTrackPreset,3,()->s.autoTrackPreset=!s.autoTrackPreset);
+            button("Сохранить для трека",4,()->run(()->{if(s.song.isBlank())throw new IllegalStateException("Сначала выбери песню");s.trackPresets.put(s.song,TrackPreset.capture(s));}));
+            button("Загрузить для трека",5,()->run(()->{var p=s.trackPresets.get(s.song);if(p==null)p=TrackPreset.BUILTIN.get(TrackPreset.detect(s.song));if(p==null)throw new IllegalStateException("Нет пресета для этой песни");p.apply(s);}));
+            button("Удалить свой пресет",6,()->s.trackPresets.remove(s.song));
+            button("Назад",10,()->page=3);return;
         }
         if(page==2){
             button("Размер: "+s.modelScale,0,()->s.modelScale=s.modelScale>=3?.25f:s.modelScale+.25f);
@@ -96,7 +112,7 @@ public final class YarisScreen extends Screen {
             button("Назад",10,()->page=0);return;
         }
         button("Yaris: "+s.enabled,0,()->run(YarisClient::toggle));
-        button("Музыка: "+s.song,1,()->run(()->{s.song=next(YarisClient.songs(),s.song);if(s.enabled)YarisClient.playSelected();}));
+        button("Музыка: "+s.song,1,()->run(()->{s.song=next(YarisClient.songs(),s.song);TrackPreset.applyForSong(s);if(s.enabled)YarisClient.playSelected();}));
         button("Модель: "+s.model,2,()->run(()->{String n=next(YarisClient.models(),s.model);if(!n.isEmpty())YarisClient.loadModel(n);}));
         button("Цели эффектов",3,()->page=1);
         button("Кач: "+s.shake,4,()->s.shake=!s.shake);
@@ -115,7 +131,7 @@ public final class YarisScreen extends Screen {
         graphics.fill(left,5,right,height-5,0xFF171320);
         graphics.fill(left,5,right,7,0xFFB464FF);
         graphics.drawString(font,"Y A R I S",left+12,14,0xFFE0BCFF);
-        graphics.drawString(font,page==0?"УПРАВЛЕНИЕ":page==1?"ЦЕЛИ":page==3?"ЭФФЕКТЫ":"МОДЕЛИ",right-60,14,0xFF9C90AD);
+        graphics.drawString(font,page==0?"УПРАВЛЕНИЕ":page==1?"ЦЕЛИ":page==3?"ЭФФЕКТЫ":page==4?"ПРЕСЕТЫ":"МОДЕЛИ",right-60,14,0xFF9C90AD);
         graphics.fill(left+12,30,right-12,34,0xFF30253E);
         graphics.fill(left+12,30,left+12+(int)((right-left-24)*Math.max(0,Math.min(1,YarisClient.AUDIO.bass()))),34,0xFFB464FF);
         String help="Наведи курсор на настройку";
@@ -133,7 +149,7 @@ public final class YarisScreen extends Screen {
     }
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean doubleClick){
         if(event.button()==0&&event.x()>=width/2-113&&event.x()<width/2+113){
-            for(Tile tile:List.copyOf(tiles)){int y=tileY(tile.row());if(event.y()>=y&&event.y()<y+tileHeight()-2){try{if(page==0&&tile.row()==5){double fraction=(event.x()-(width/2-113))/225.0;YarisClient.settings.saturation=Math.round(Math.max(0,Math.min(1,fraction))*50)/10f;}else tile.action().run();YarisClient.save();}catch(Exception e){status=String.valueOf(e.getMessage());}init();return true;}}
+            for(Tile tile:List.copyOf(tiles)){int y=tileY(tile.row());if(event.y()>=y&&event.y()<y+tileHeight()-2){try{if(page==3&&tile.row()==9){double fraction=(event.x()-(width/2-113))/225.0;YarisClient.settings.saturation=Math.round(Math.max(0,Math.min(1,fraction))*50)/10f;}else tile.action().run();YarisClient.save();}catch(Exception e){status=String.valueOf(e.getMessage());}init();return true;}}
         }
         return super.mouseClicked(event,doubleClick);
     }
