@@ -90,6 +90,7 @@ public final class YarisScreen extends Screen {
         if(page==4){
             button("Ты горишь как огонь 2",0,()->TrackPreset.BUILTIN.get(TrackPreset.FIRE).apply(s));
             button("Иван Золо — Бургер 2 бургер 3",1,()->TrackPreset.BUILTIN.get(TrackPreset.BURGER).apply(s));
+            button("Niko B — Why’s this dealer?",2,()->TrackPreset.BUILTIN.get(TrackPreset.DEALER).apply(s));
             button("Автопресет: "+s.autoTrackPreset,3,()->s.autoTrackPreset=!s.autoTrackPreset);
             button("Сохранить для трека",4,()->run(()->{if(s.song.isBlank())throw new IllegalStateException("Сначала выбери песню");s.trackPresets.put(s.song,TrackPreset.capture(s));}));
             button("Загрузить для трека",5,()->run(()->{var p=s.trackPresets.get(s.song);if(p==null)p=TrackPreset.BUILTIN.get(TrackPreset.detect(s.song));if(p==null)throw new IllegalStateException("Нет пресета для этой песни");p.apply(s);}));
