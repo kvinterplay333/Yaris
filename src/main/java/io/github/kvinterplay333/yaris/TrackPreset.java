@@ -1,6 +1,23 @@
 package io.github.kvinterplay333.yaris;
 import java.util.*;
 public record TrackPreset(String mode,float intensity,float speed,float gain,float floor,float width,float height,float roll,float saturation,boolean shake,boolean squash,Set<String> targets) {
+    public TrackPreset {
+        if (targets != null) {
+            targets = new HashSet<>(targets);
+            targets.remove(null);
+            if (targets.remove("camera")) targets.add("world");
+            targets = Set.copyOf(targets);
+        }
+        if (!Float.isFinite(intensity)) intensity=.5f;
+        if (!Float.isFinite(speed)) speed=1;
+        if (!Float.isFinite(gain)) gain=1;
+        if (!Float.isFinite(floor)) floor=0;
+        if (!Float.isFinite(width)) width=.65f;
+        if (!Float.isFinite(height)) height=.55f;
+        if (!Float.isFinite(roll)) roll=3;
+        if (!Float.isFinite(saturation)) saturation=1;
+    }
+
     public static final String DEALER="Niko B — Why’s this dealer?", FIRE="Ты горишь как огонь 2", BURGER="Иван Золо — Бургер 2 бургер 3";
     public static final Map<String,TrackPreset> BUILTIN=Map.of(
         DEALER,new TrackPreset("yaris",.4f,.5f,.75f,0,.85f,.65f,0,1,true,true,Set.of("world","mobs","players"))

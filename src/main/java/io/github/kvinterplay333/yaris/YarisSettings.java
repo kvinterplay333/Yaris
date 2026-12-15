@@ -19,6 +19,14 @@ public final class YarisSettings {
     public boolean wireframe=false;
     public float modelScale=1, radius=5, lifetime=3, sensitivity=.5f;
     public Set<String> targets=new HashSet<>(Set.of("mobs"));
+    private transient boolean preserveFile;
+
+    static YarisSettings afterLoadFailure() {
+        var settings = new YarisSettings();
+        settings.preserveFile = true;
+        return settings;
+    }
+
     public static YarisSettings load(Path path) throws IOException {
         if(!Files.exists(path)) { var s=new YarisSettings(); s.save(path); return s; }
         try(var reader=Files.newBufferedReader(path)) {
@@ -26,7 +34,7 @@ public final class YarisSettings {
             if(s==null) throw new IOException("Empty config");
             s.validate();
             return s;
-        } catch(com.google.gson.JsonParseException e) { throw new IOException("Invalid config",e); }
+        } catch(com.google.gson.JsonParseException | IllegalStateException | NumberFormatException e) { throw new IOException("Invalid config",e); }
     }
     private static float clamp(float x,float min,float max,float fallback){return Float.isFinite(x)?Math.max(min,Math.min(max,x)):fallback;}
     public void validate(){
@@ -41,17 +49,28 @@ public final class YarisSettings {
         if(song==null)song="";if(model==null)model="";
         if(modelMode==null||!Set.of("floating","orbit","particles").contains(modelMode))modelMode="floating";
         if(targets==null)targets=new HashSet<>(Set.of("mobs"));
+        targets.remove(null);
         targets.retainAll(Set.of("world","blocks","mobs","players","items","camera","hand","hud"));
         if (targets.remove("camera")) targets.add("world");
     }
     public void save(Path path) throws IOException {
+        path = path.toAbsolutePath();
         Files.createDirectories(path.getParent());
+        if (preserveFile && !Files.notExists(path)) {
+            Path backup = path.resolveSibling("config-" + UUID.randomUUID() + ".bak");
+            Files.copy(path, backup);
+            System.err.println("[Yaris] Previous config preserved in " + backup.getFileName());
+            preserveFile = false;
+        }
         validate();
         Path temp=Files.createTempFile(path.getParent(),"yaris-",".tmp");
         try {
             try(var writer=Files.newBufferedWriter(temp)) { JSON.toJson(this,writer); }
             try { Files.move(temp,path,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE); }
             catch(AtomicMoveNotSupportedException e){Files.move(temp,path,StandardCopyOption.REPLACE_EXISTING);}
+            preserveFile = false;
+        } catch (com.google.gson.JsonIOException | IllegalArgumentException e) {
+            throw new IOException("Не удалось записать настройки", e);
         } finally {Files.deleteIfExists(temp);}
     }
 }

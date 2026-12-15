@@ -84,13 +84,16 @@ public final class YarisScreen extends Screen {
             add(b, tab.label + " · " + (i+1), (a,h) -> {
                 boolean active = tab == page;
                 a.card(b, active ? 0xff38335d : h ? HOVER : 0xff191e30);
-                boolean showIcon = b.w() >= a.width(tab.label)+23;
+                boolean showIcon = layout.width()>=394 && b.w() >= a.width(tab.label)+23;
                 int color = active ? WHITE : h ? WHITE : MUTED;
                 if (showIcon) {
                     int left = b.cx() - (a.width(tab.label)+13)/2;
                     a.glyph(tab.icon, left+3, b.cy(), 1, active ? LILAC : MUTED);
                     a.text(tab.label, left+13, b.cy(), color);
-                } else a.center(b, tab.label, color);
+                } else {
+                    String label = a.width(tab.label)>b.w()-8 && tab==Page.EFFECTS ? "Эффект" : tab.label;
+                    a.center(b, label, color);
+                }
                 if (active) a.rect(b.x()+5, b.bottom()-2, b.w()-10, 2, LILAC);
             }, d -> open(tab));
         }
@@ -125,7 +128,7 @@ public final class YarisScreen extends Screen {
     private void icon(Box b, Icon icon, String hint, Command click, boolean accent) {
         add(b, hint, (a,h) -> {
             a.card(b, accent ? h ? 0xff92f8de : MINT : h ? HOVER : TILE);
-            a.glyph(icon, b.cx(), b.cy(), accent && b.w()>=32 ? 2 : 1, accent ? DARK : WHITE);
+            a.glyph(icon, b.cx(), b.cy(), (icon==BACK || icon==NEXT) && b.w()>=30 ? 2 : 1, accent ? DARK : WHITE);
         }, click);
     }
 
@@ -143,7 +146,7 @@ public final class YarisScreen extends Screen {
     private void choice(Box b, String label, String hint, Supplier<String> value, Command click) {
         add(b, hint, (a,h) -> {
             a.card(b, h ? HOVER : TILE);
-            String v = a.fit(value.get(), b.w()-28);
+            String v = a.fit(value.get(), b.w()-34-a.width(label));
             int right = b.right()-21-a.width(v);
             a.text(a.fit(label, right-b.x()-12), b.x()+8, b.cy(), MUTED);
             a.text(v, right, b.cy(), WHITE);
@@ -192,19 +195,19 @@ public final class YarisScreen extends Screen {
         int side = Math.min(34, hero.h()-10);
         Box song = new Box(hero.x(), hero.y(), hero.w()-3*side-12, hero.h());
         controls.add(new Control(song, () -> s.song.isBlank() ? "Выбрать файл из Yaris/Sounds" : s.song,
-                (a,h) -> a.album(song, YarisClient.AUDIO.playing() ? "Сейчас играет" : "Медиатека",
+                (a,h) -> a.album(song, YarisClient.manualPause() ? "На паузе" : YarisClient.AUDIO.playing() ? "Сейчас играет" : "Медиатека",
                         s.song.isBlank() ? "Выбрать трек" : title(s.song), h),
                 d -> browse(Picker.SONG), null));
         int x = song.right()+4, y = hero.cy()-side/2;
         icon(new Box(x,y,side,side), BACK, "Предыдущий трек", d -> skip(-1), false);
         Box play = new Box(x+side+4,y,side,side);
-        add(play, "Играть с начала", (a,h) -> {
+        add(play, "Воспроизведение или пауза", (a,h) -> {
             a.card(play,h ? 0xffa0ffdf : MINT);
-            a.glyph(YarisClient.AUDIO.playing() ? REPLAY : PLAY, play.cx(), play.cy(), 2, DARK);
+            a.glyph(YarisClient.AUDIO.playing() && !YarisClient.manualPause() ? PAUSE : PLAY, play.cx(), play.cy(), 2, DARK);
         }, d -> {
             if (s.song.isBlank()) { browse(Picker.SONG); return; }
             if (!s.enabled) { s.enabled = true; dirty = true; }
-            YarisClient.playSelected();
+            YarisClient.togglePlayback();
         });
         icon(new Box(x+2*side+8,y,side,side), NEXT, "Следующий трек", d -> skip(1), false);
         Box row = layout.row(2);
@@ -247,7 +250,7 @@ public final class YarisScreen extends Screen {
             var current = TrackPreset.capture(s);
             TrackPreset.BUILTIN.get(TrackPreset.DEALER).apply(s);
             s.saturation = current.saturation();
-            s.targets = current.targets();
+            s.targets = new java.util.HashSet<>(current.targets());
         }));
         button(layout.half(4,1), "Сброс эффектов", "Вернуть базовые параметры, сохранив цели", WHITE, change(() -> {
             var targets = s.targets;

@@ -13,10 +13,10 @@ final class StudioArt {
     static final int DARK = 0xff101523, EDGE = 0xff363d58;
 
     enum Icon {
-        MUSIC(7,5,5,5,29,59,48), FX(8,8,42,127,42,8,8), TARGET(28,34,73,85,73,34,28),
+        MUSIC(31,17,17,17,55,119,96), FX(8,8,42,127,42,8,8), TARGET(28,34,73,85,73,34,28),
         CUBE(8,54,99,93,73,42,28), PRESET(127,65,93,65,93,65,127),
-        CLOSE(0,34,20,8,20,34,0), BACK(4,12,28,60,28,12,4), NEXT(16,24,28,30,28,24,16),
-        PLAY(32,48,56,60,56,48,32), REPLAY(30,33,65,93,5,9,1), CHECK(0,1,2,68,40,16,0),
+        CLOSE(0,34,20,8,20,34,0), BACK(66,70,78,94,78,70,66), NEXT(33,49,57,61,57,49,33),
+        PLAY(32,48,56,60,56,48,32), PAUSE(54,54,54,54,54,54,54), CHECK(0,1,2,68,40,16,0),
         DOWN(0,0,65,34,20,8,0), UP(0,8,20,34,65,0,0), PLUS(0,8,8,62,8,8,0);
 
         final int[] rows;
@@ -113,14 +113,25 @@ final class StudioArt {
 
     void album(Box box, String heading, String title, boolean hot) {
         card(box, hot ? 0xff44396a : 0xff30294e);
-        int size = Math.min(42, box.h()-12);
+        int size = Math.min(54, box.h()-12);
         var cover = new Box(box.x()+6, box.cy()-size/2, size, size);
         card(cover, VIOLET);
-        int r = size/2;
-        for (int i=0; i<4; i++)
-            rect(cover.x()+3+i*3, cover.bottom()-4-i*3, 2, 2, LILAC);
-        rect(cover.right()-r/2-3, cover.y()+3, r/2, 2, MINT);
-        glyph(Icon.MUSIC, cover.cx(), cover.cy(), size >= 24 ? 2 : 1, WHITE);
+        int radius = size/2 - 3;
+        // A small vinyl label, drawn in scanlines to stay crisp at integer GUI scales.
+        for (int dy = -radius; dy <= radius; dy++) {
+            int dx = (int)Math.sqrt(radius*radius - dy*dy);
+            rect(cover.cx()-dx,cover.cy()+dy,2*dx+1,1,0xff19182e);
+        }
+        for (int i=0; i<3; i++) {
+            int r = radius-3-i*2;
+            rect(cover.cx()-r,cover.cy()-3,1,6,0xff4c446a);
+            rect(cover.cx()+r,cover.cy()-3,1,6,0xff4c446a);
+        }
+        card(new Box(cover.cx()-6,cover.cy()-6,13,13), MINT);
+        rect(cover.cx()-1,cover.cy()-1,3,3,DARK);
+        rect(cover.right()-10,cover.y()+4,6,2,WHITE);
+        rect(cover.right()-6,cover.y()+6,2,8,WHITE);
+        rect(cover.right()-8,cover.y()+14,3,3,WHITE);
         int x = cover.right()+8, w = box.right()-x-8;
         text(fit(heading.toUpperCase(Locale.ROOT), w), x, box.cy()-7, MINT);
         text(fit(title, w), x, box.cy()+6, WHITE);

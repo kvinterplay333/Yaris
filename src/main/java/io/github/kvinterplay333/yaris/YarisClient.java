@@ -24,11 +24,11 @@ public final class YarisClient implements ClientModInitializer {
     public static final AudioEngine AUDIO = new AudioEngine();
     public static YarisSettings settings = new YarisSettings();
     public static ObjMesh mesh;
-    private static boolean inWorld, paused, pending;
+    private static boolean inWorld, paused, pending, manualPause;
     private static String playbackError = "", modelError = "", loading = "", configError = "";
     private static final ExecutorService IMPORTS = Executors.newSingleThreadExecutor(
             Thread.ofPlatform().daemon().name("Yaris model loader").factory());
-    private static int request;
+    private static volatile int request;
 
     @Override public void onInitializeClient() {
         try {
@@ -37,6 +37,7 @@ public final class YarisClient implements ClientModInitializer {
             settings = YarisSettings.load(ROOT.resolve("config.json"));
             if (!settings.model.isBlank()) loadModel(settings.model);
         } catch (IOException e) {
+            settings = YarisSettings.afterLoadFailure();
             configError = "Настройки · " + e.getMessage();
             System.err.println("[Yaris] " + e);
         }
@@ -53,7 +54,7 @@ public final class YarisClient implements ClientModInitializer {
                     AUDIO.close();
                     ModelScene.reset();
                 }
-                inWorld = pending = false;
+                inWorld = pending = manualPause = false;
                 return;
             }
             boolean pause = client.screen instanceof PauseScreen || client.isPaused();
@@ -61,11 +62,11 @@ public final class YarisClient implements ClientModInitializer {
                 inWorld = true;
                 pending = settings.enabled;
                 paused = pause;
-                AUDIO.pause(pause);
+                AUDIO.pause(pause || manualPause);
             }
             if (paused != pause) {
                 paused = pause;
-                AUDIO.pause(pause);
+                AUDIO.pause(pause || manualPause);
             }
             if (pending && !pause) {
                 try { playSelected(); }
@@ -109,6 +110,7 @@ public final class YarisClient implements ClientModInitializer {
         }
         var client = Minecraft.getInstance();
         IMPORTS.execute(() -> {
+            if (request != id) return;
             try {
                 Path file = LocalAssets.resolve(ROOT.resolve("Models"), name);
                 ObjMesh result = name.toLowerCase(Locale.ROOT).endsWith(".obj")
@@ -137,7 +139,23 @@ public final class YarisClient implements ClientModInitializer {
         catch (IOException e) { configError = "Не удалось сохранить · " + e.getMessage(); }
     }
 
+    static boolean manualPause() { return manualPause; }
+
+    static void togglePlayback() throws IOException {
+        if (!AUDIO.playing()) {
+            playSelected();
+            return;
+        }
+        manualPause = !manualPause;
+        AUDIO.pause(paused || manualPause);
+    }
+
     public static void playSelected() throws IOException {
+        if (manualPause) {
+            manualPause = false;
+            AUDIO.close();
+            AUDIO.pause(paused);
+        }
         pending = false;
         playbackError = "";
         if (!settings.enabled || settings.song.isBlank()) {

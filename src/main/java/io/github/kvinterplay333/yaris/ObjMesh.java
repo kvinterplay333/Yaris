@@ -11,6 +11,7 @@ public record ObjMesh(List<Vertex> vertices, List<Triangle> triangles) {
         if(Files.size(file)>8_000_000) throw new IOException("OBJ exceeds 8 MB");
         var vertices=new ArrayList<Vertex>();
         var triangles=new ArrayList<Triangle>();
+        var libraries=new HashSet<String>();
         var materials=new HashMap<String,Integer>();
         var textures=new HashMap<String,java.awt.image.BufferedImage>();
         var uv=new ArrayList<float[]>();
@@ -20,9 +21,14 @@ public record ObjMesh(List<Vertex> vertices, List<Triangle> triangles) {
             String line;
             while((line=reader.readLine())!=null) {
                 String[] p=line.split("#",2)[0].trim().split("\\s+");
-                if(p[0].equals("mtllib")&&p.length>=2){loadMaterials(file,p[1],materials,textures);}
+                if(p[0].equals("mtllib")&&p.length>=2&&libraries.add(p[1])){
+                    if(libraries.size()>16) throw new IOException("Too many material libraries");
+                    loadMaterials(file,p[1],materials,textures);
+                }
                 else if(p[0].equals("usemtl")&&p.length>=2){material=p[1];color=materials.getOrDefault(material,-1);}
-                else if(p[0].equals("vt")&&p.length>=3){if(uv.size()>=100000)throw new IOException("Too many UVs");uv.add(new float[]{Float.parseFloat(p[1]),Float.parseFloat(p[2])});}
+                else if(p[0].equals("vt")&&p.length>=3){if(uv.size()>=100000)throw new IOException("Too many UVs");float u=Float.parseFloat(p[1]),v=Float.parseFloat(p[2]);
+                    if(!Float.isFinite(u)||!Float.isFinite(v)) throw new IOException("Invalid UV");
+                    uv.add(new float[]{u,v});}
                 else if(p[0].equals("v") && p.length>=4) {
                     float x=Float.parseFloat(p[1]),y=Float.parseFloat(p[2]),z=Float.parseFloat(p[3]);
                     if(!Float.isFinite(x)||!Float.isFinite(y)||!Float.isFinite(z)) throw new IOException("Invalid vertex");
@@ -49,7 +55,7 @@ public record ObjMesh(List<Vertex> vertices, List<Triangle> triangles) {
             while((line=reader.readLine())!=null){
                 String[] p=line.split("#",2)[0].trim().split("\\s+");
                 if(p[0].equals("newmtl")&&p.length>=2)material=p[1];
-                else if(p[0].equals("map_Kd")&&p.length==2&&!material.isEmpty()&&textures.size()<16){
+                else if(p[0].equals("map_Kd")&&p.length==2&&!material.isEmpty()&&textures.size()<16&&!textures.containsKey(material)){
                     Path image=folder.resolve(p[1]).normalize();
                     if(folder.equals(image.getParent())&&Files.isRegularFile(image,LinkOption.NOFOLLOW_LINKS)&&Files.size(image)<8_000_000){
                         try(var stream=javax.imageio.ImageIO.createImageInputStream(image.toFile())){var readers=javax.imageio.ImageIO.getImageReaders(stream);if(readers.hasNext()){var r=readers.next();try{r.setInput(stream);if(r.getWidth(0)<=2048&&r.getHeight(0)<=2048)textures.put(material,r.read(0));}finally{r.dispose();}}}

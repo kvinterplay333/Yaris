@@ -14,10 +14,12 @@ public final class WorldModels {
                 pose.translate(mc.player.getX()-camera.x,mc.player.getY()-camera.y,mc.player.getZ()-camera.z);
                 var s=YarisClient.settings;
                 ModelTextures.begin(YarisClient.mesh);
-                var consumer=context.consumers().getBuffer(s.wireframe?RenderTypes.lines():RenderTypes.debugQuads());
+                var lines=s.wireframe?context.consumers().getBuffer(RenderTypes.lines()):null;
                 ModelScene.render((ax,ay,az,bx,by,bz,cx,cy,cz,nx,ny,nz,color,surface)->{
-                    if(s.wireframe){edge(consumer,pose.last(),ax,ay,az,bx,by,bz);edge(consumer,pose.last(),bx,by,bz,cx,cy,cz);edge(consumer,pose.last(),cx,cy,cz,ax,ay,az);return;}
+                    if(lines!=null){edge(lines,pose.last(),ax,ay,az,bx,by,bz);edge(lines,pose.last(),bx,by,bz,cx,cy,cz);edge(lines,pose.last(),cx,cy,cz,ax,ay,az);return;}
                     if(surface!=null){var tex=ModelTextures.get(surface.image());if(tex!=null){var out=context.consumers().getBuffer(RenderTypes.entityTranslucent(tex));vertex(out,pose.last(),ax,ay,az,nx,ny,nz,surface.a());vertex(out,pose.last(),bx,by,bz,nx,ny,nz,surface.b());vertex(out,pose.last(),cx,cy,cz,nx,ny,nz,surface.c());vertex(out,pose.last(),cx,cy,cz,nx,ny,nz,surface.c());return;}}
+                    // A texture change can end the previous shared buffer.
+                    var consumer=context.consumers().getBuffer(RenderTypes.debugQuads());
                     int rgb=color<0?s.modelColor:color;
                     float shade=.6f+.4f*Math.abs(ny);
                     int r=(int)(((rgb>>16)&255)*shade),g=(int)(((rgb>>8)&255)*shade),b=(int)((rgb&255)*shade);
