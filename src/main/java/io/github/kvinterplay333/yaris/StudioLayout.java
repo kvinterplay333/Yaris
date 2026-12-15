@@ -43,7 +43,7 @@ record StudioLayout(int x, int y, int width, int height) {
 
     Box row(int index) { return row(index, 1, ROWS); }
     Box half(int index, int column) { return row(index).column(column, 2); }
-    int listRows() { return Math.max(2, body().h / 23); }
+    int listRows() { return Math.max(2, (body().h + GAP) / 24); }
 
     static float sliderValue(double mouseX, Box box, float min, float max, float step) {
         double fraction = (mouseX - box.x - 8) / Math.max(1, box.w - 16);

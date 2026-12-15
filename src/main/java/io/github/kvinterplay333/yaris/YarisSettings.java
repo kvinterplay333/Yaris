@@ -42,6 +42,7 @@ public final class YarisSettings {
         if(modelMode==null||!Set.of("floating","orbit","particles").contains(modelMode))modelMode="floating";
         if(targets==null)targets=new HashSet<>(Set.of("mobs"));
         targets.retainAll(Set.of("world","blocks","mobs","players","items","camera","hand","hud"));
+        if (targets.remove("camera")) targets.add("world");
     }
     public void save(Path path) throws IOException {
         Files.createDirectories(path.getParent());
