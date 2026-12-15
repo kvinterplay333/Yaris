@@ -1,21 +1,30 @@
 package io.github.kvinterplay333.yaris.mixin;
+
 import com.mojang.blaze3d.vertex.PoseStack;
-import io.github.kvinterplay333.yaris.*;
+import com.mojang.math.Axis;
+import io.github.kvinterplay333.yaris.VisualMotion;
+import io.github.kvinterplay333.yaris.YarisClient;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
+
 @Mixin(BlockEntityRenderDispatcher.class)
 public abstract class BlockEntityRenderDispatcherMixin {
-    @Redirect(method="submit",at=@At(value="INVOKE",target="Lcom/mojang/blaze3d/vertex/PoseStack;pushPose()V",ordinal=0),require=0)
-    private void yarisBlock(PoseStack pose){
-        pose.pushPose();
-        var s=YarisClient.settings;
-        if(!s.enabled||s.targets==null||!s.targets.contains("blocks"))return;
-        var t=VisualMotion.sample(System.nanoTime()/1e9,YarisClient.AUDIO.bass(),s.intensity,s.speed,s.shake,s.squash,0);
-        pose.translate(.5+t.x(),.5+t.y(),.5+t.z());
-        pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(t.yaw()));
-        pose.scale(t.scaleX(),t.scaleY(),t.scaleZ());
-        pose.translate(-.5,-.5,-.5);
+    @ModifyVariable(method = "submit", at = @At("HEAD"), argsOnly = true, ordinal = 0, require = 0)
+    private PoseStack yarisBlock(PoseStack original) {
+        var s = YarisClient.settings;
+        if (!s.enabled || !s.targets.contains("blocks")) return original;
+        var t = VisualMotion.sample(System.nanoTime()/1e9, YarisClient.AUDIO.bass(),
+                s.intensity, s.speed, s.shake, s.squash, 0);
+        if (t.yaw() == 0 && t.scaleX() == 1 && t.scaleY() == 1 && t.scaleZ() == 1) return original;
+        // A private stack keeps the transform local even if the renderer exits early.
+        var pose = new PoseStack();
+        pose.mulPose(original.last().pose());
+        pose.translate(.5, .5, .5);
+        pose.mulPose(Axis.ZP.rotationDegrees(t.yaw()));
+        pose.scale(t.scaleX(), t.scaleY(), t.scaleZ());
+        pose.translate(-.5, -.5, -.5);
+        return pose;
     }
 }
