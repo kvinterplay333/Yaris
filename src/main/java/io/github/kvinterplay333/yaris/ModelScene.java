@@ -1,8 +1,9 @@
 package io.github.kvinterplay333.yaris;
 public final class ModelScene {
-    private static final ModelMotion MOTION=new ModelMotion();
+    private static ModelMotion MOTION=new ModelMotion();
     private static final long START=System.nanoTime();
     private ModelScene(){}
+    public static void reset() { MOTION = new ModelMotion(); }
     public static void render(ModelGeometry.TriangleSink sink) {
         var s=YarisClient.settings;
         var mesh=YarisClient.mesh;

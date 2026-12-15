@@ -17,6 +17,7 @@ public abstract class HudMixin {
         var t=VisualMotion.sample(System.nanoTime()/1e9,YarisClient.AUDIO.bass(),s.intensity,s.speed,s.shake,s.squash,0);
         float x=graphics.guiWidth()/2f,y=graphics.guiHeight()/2f;
         graphics.pose().translate(x+t.x()*12,y+t.y()*12);
+        graphics.pose().rotate((float)Math.toRadians(t.yaw()));
         graphics.pose().scale(t.scaleX(),t.scaleY());
         graphics.pose().translate(-x,-y);
     }

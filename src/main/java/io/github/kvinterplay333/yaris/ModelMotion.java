@@ -11,11 +11,12 @@ public final class ModelMotion {
         float scale=Math.max(.01f,Math.min(10,s.modelScale))*("yaris".equals(s.effectMode)?1:1+bass*.5f);
         var out=new ArrayList<Instance>();
         if("particles".equals(s.modelMode)) {
-            boolean hit=bass>=s.sensitivity;
-            if(hit&&!above) for(int i=0;i<Math.min(count,8)&&particles.size()<128;i++) particles.add(new Particle(time,Math.random()*Math.PI*2,Math.random()*2));
-            above=hit;
+            boolean hit=bass>0 && bass>=s.sensitivity;
             double life=Math.max(.1,Math.min(30,s.lifetime));
             particles.removeIf(p->time-p.birth>=life||time<p.birth);
+            if(hit&&!above) for(int i=0;i<Math.min(count,8)&&particles.size()<count;i++) particles.add(new Particle(time,Math.random()*Math.PI*2,Math.random()*2));
+            above=hit;
+            if (particles.size()>count) particles.subList(count,particles.size()).clear();
             for(var p:particles) {
                 double age=time-p.birth;
                 out.add(new Instance(Math.cos(p.angle)*radius*age/life,p.height+age,Math.sin(p.angle)*radius*age/life,(float)(age*90),scale*(float)(1-age/life)));

@@ -155,8 +155,8 @@ public final class YarisScreen extends Screen {
         button("Цели эффектов",3,()->page=1);
         button("Кач: "+s.shake,4,()->s.shake=!s.shake);
         button("Интенсивность: "+Math.round(s.intensity*100)+"%",5,()->s.intensity=s.intensity>=.99f?0:Math.min(1,s.intensity+.1f));
-        button("Повтор: "+s.loop,6,()->{s.loop=!s.loop;if(s.enabled)run(YarisClient::playSelected);});
-        button("Громкость: "+Math.round(s.volume*100)+"%",7,()->{s.volume=s.volume>=.99f?0:Math.min(1,s.volume+.1f);if(s.enabled)run(YarisClient::playSelected);});
+        button("Повтор: "+s.loop,6,()->{s.loop=!s.loop;YarisClient.AUDIO.setLoop(s.loop);});
+        button("Громкость: "+Math.round(s.volume*100)+"%",7,()->{s.volume=s.volume>=.99f?0:Math.min(1,s.volume+.1f);YarisClient.AUDIO.setVolume(s.volume);});
         button("Жмых: "+s.squash,8,()->s.squash=!s.squash);
         button("Режим моделей: "+modeName(s.modelMode),9,()->s.modelMode=s.modelMode.equals("floating")?"orbit":s.modelMode.equals("orbit")?"particles":"floating");
         button("Количество моделей: "+s.modelCount,10,()->s.modelCount=s.modelCount>=64?4:s.modelCount+4);

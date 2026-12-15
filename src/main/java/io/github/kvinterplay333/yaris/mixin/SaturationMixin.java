@@ -17,6 +17,7 @@ public abstract class SaturationMixin {
     @Inject(method="render",at=@At(value="INVOKE",target="Lnet/minecraft/client/renderer/LevelRenderer;doEntityOutline()V",shift=At.Shift.AFTER),require=0)
     private void yarisSaturation(CallbackInfo ci){
         Minecraft mc=Minecraft.getInstance();
+        if(!YarisClient.settings.enabled)return;
         int level=Math.max(0,Math.min(50,Math.round(YarisClient.settings.saturation*10)));
         if(mc.level==null||level==10)return;
         var chain=mc.getShaderManager().getPostChain(Identifier.fromNamespaceAndPath("yaris","saturation_"+level),LevelTargetBundle.MAIN_TARGETS);

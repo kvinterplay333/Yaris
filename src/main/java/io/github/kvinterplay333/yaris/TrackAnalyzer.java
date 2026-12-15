@@ -10,25 +10,17 @@ public final class TrackAnalyzer {
     private static float clamp(double v,double lo,double hi){return (float)Math.max(lo,Math.min(hi,v));}
     public static Stats analyze(Path file) throws Exception {
         try(var in=AudioEngine.open(file)){
-            var src=in.getFormat();
-            float rate=src.getSampleRate();int channels=src.getChannels();
-            if(rate<8000||rate>192000||channels<1||channels>8)throw new IOException("Unsupported audio format");
-            var fmt=new AudioFormat(AudioFormat.Encoding.PCM_SIGNED,rate,16,channels,channels*2,rate,false);
+            var fmt=AudioEngine.pcmFormat(in.getFormat());
+            float rate=fmt.getSampleRate();
             try(var pcm=AudioEngine.decode(file,fmt,in)){
                 int frame=fmt.getFrameSize(), hop=Math.max(1,Math.round(rate*.01f));
-                byte[] buf=new byte[hop*frame]; double low=0,alpha=1-Math.exp(-2*Math.PI*150/rate);
+                var meter=new BassMeter(fmt); byte[] buf=meter.buffer();
                 var envelope=new ArrayList<Float>(); var onset=new ArrayList<Float>();
                 float prev=0;
                 for(int w=0;w<18000;w++){
                     if(Thread.currentThread().isInterrupted())throw new InterruptedException();
                     int n=pcm.readNBytes(buf,0,buf.length);if(n<frame)break;
-                    double sum=0;int samples=n/frame;
-                    for(int i=0;i<samples*frame;i+=frame){
-                        double mono=0;
-                        for(int ch=0;ch<channels;ch++){int p=i+ch*2;mono+=(short)((buf[p]&255)|(buf[p+1]<<8))/32768.0;}
-                        low+=alpha*(mono/channels-low);sum+=low*low;
-                    }
-                    float bass=clamp(Math.sqrt(sum/samples)*4,0,1);
+                    float bass=meter.measure(buf,n);
                     envelope.add(bass);onset.add(Math.max(0,bass-prev));prev=bass;
                 }
                 if(envelope.size()<300)throw new IOException("Трек слишком короткий");

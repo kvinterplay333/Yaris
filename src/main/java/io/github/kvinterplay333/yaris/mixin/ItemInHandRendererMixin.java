@@ -15,6 +15,7 @@ public abstract class ItemInHandRendererMixin {
         if(!s.enabled||s.targets==null||!s.targets.contains("hand"))return;
         var t=VisualMotion.sample(System.nanoTime()/1e9,YarisClient.AUDIO.bass(),s.intensity,s.speed,s.shake,s.squash,0);
         pose.translate(t.x(),t.y(),t.z());
+        pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(t.yaw()));
         pose.scale(t.scaleX(),t.scaleY(),t.scaleZ());
     }
 }
