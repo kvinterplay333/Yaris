@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "yaris",
-  "version": "0.1.0",
+  "version": "0.1.1-beta.1",
   "name": "Yaris",
   "environment": "client",
   "entrypoints": {

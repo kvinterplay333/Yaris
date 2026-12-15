@@ -118,4 +118,43 @@ class AudioTest {
             assertEquals("", audio.error());
         }
     }
+
+    @Test void pausedWorkerCannotClearTheNextTrack() throws Exception {
+        var opens = new AtomicInteger();
+        var firstOpen = new CountDownLatch(1);
+        var secondWrite = new CountDownLatch(1);
+        var resume = new CountDownLatch(1);
+        var oldExited = new CountDownLatch(1);
+        try (var audio = new AudioEngine(format -> {
+            if (opens.incrementAndGet()==1) {
+                Thread old = Thread.currentThread();
+                Thread.startVirtualThread(() -> {
+                    try { old.join(); }
+                    catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+                    oldExited.countDown();
+                });
+                firstOpen.countDown();
+                return output(bytes -> fail("Paused track wrote PCM data"));
+            }
+            return output(bytes -> {
+                secondWrite.countDown();
+                try { resume.await(3, TimeUnit.SECONDS); }
+                catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+            });
+        })) {
+            Path song = wave(1,false);
+            audio.pause(true);
+            audio.play(song,false,1);
+            assertTrue(firstOpen.await(3,TimeUnit.SECONDS));
+            audio.play(song,false,1);
+            audio.pause(false);
+            assertTrue(secondWrite.await(3,TimeUnit.SECONDS));
+            assertTrue(oldExited.await(3,TimeUnit.SECONDS));
+            assertTrue(audio.playing());
+            assertTrue(audio.bass()>0);
+            resume.countDown();
+            waitForEnd(audio);
+            assertEquals("",audio.error());
+        }
+    }
 }

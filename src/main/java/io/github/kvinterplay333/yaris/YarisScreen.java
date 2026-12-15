@@ -472,11 +472,13 @@ public final class YarisScreen extends Screen {
     }
 
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (event.button() > 1) return false;
+        if (event.button() > 1 || drag != null) return false;
         focus = -1;
         for (var c : controls) {
             if (!c.box.contains(event.x(),event.y())) continue;
             if (event.button()==0 && c.slide!=null) {
+                TrackAnalysis.dismiss();
+                message = "";
                 drag = c;
                 c.slide.accept(event.x());
             } else if (event.button()==0 || c.adjustable()) {

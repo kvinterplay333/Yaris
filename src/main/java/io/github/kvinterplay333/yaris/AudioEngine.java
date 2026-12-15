@@ -161,7 +161,16 @@ public final class AudioEngine implements AutoCloseable {
                             empty = false;
                             if (!publish(meter.measure(buffer, n))) return;
                             scale(buffer, n, volume);
-                            if (line.write(buffer, 0, n) < n && !line.isOpen()) return;
+                            int offset = 0;
+                            while (offset < n && awaitResume()) {
+                                int written = line.write(buffer, offset, n-offset);
+                                if (written <= 0) {
+                                    if (!line.isOpen()) return;
+                                    if (paused) continue;
+                                    throw new IOException("Нет данных на аудиовыходе");
+                                }
+                                offset += written;
+                            }
                         }
                         if (empty) throw new IOException("Пустой аудиофайл");
                         if (awaitResume()) line.drain();
